@@ -27,21 +27,21 @@ function canvasRenderer(canvas){
   mvp.multiplyMatrices(viewProj,o.matrixWorld);const pts=[];for(let i=0;i<attr.count;i++){v.fromBufferAttribute(attr,i).applyMatrix4(mvp);pts.push([(v.x+1)*W/2,(1-v.y)*H/2,v.z]);}
   if(o.isLineSegments){for(let i=0;i<pts.length;i+=2)lineFaces.push([pts[i],pts[i+1]]);return;}
   const color=mat.color?.getHex()??0x789b77,emissive=mat.emissive?.getHex()??0,er=(emissive>>16)&255,eg=(emissive>>8)&255,eb=emissive&255,em=emissive?(mat.emissiveIntensity||0):0;
-  const tex=texture(mat.map?.image),count=idx?idx.count:attr.count,exposure=o.userData.indoor?1.12:api.toneMappingExposure<.9?.63:api.toneMappingExposure<1.1?.92:1;
+  const tex=texture(mat.map?.image),tint=[(color>>16)&255,(color>>8)&255,color&255],count=idx?idx.count:attr.count,exposure=o.userData.indoor?1.12:api.toneMappingExposure<.9?.63:api.toneMappingExposure<1.1?.92:1;
   for(let i=0;i<count;i+=3){let ia=idx?idx.getX(i):i,ib=idx?idx.getX(i+1):i+1,ic=idx?idx.getX(i+2):i+2,a=pts[ia],b=pts[ib],c=pts[ic];if(!a||!b||!c)continue;
    const det=(b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0]);if(det>=0&&mat.side!==THREE.DoubleSide)continue;if(Math.abs(det)<.01)continue;
    const minx=Math.max(0,Math.floor(Math.min(a[0],b[0],c[0]))),maxx=Math.min(W-1,Math.ceil(Math.max(a[0],b[0],c[0]))),miny=Math.max(0,Math.floor(Math.min(a[1],b[1],c[1]))),maxy=Math.min(H-1,Math.ceil(Math.max(a[1],b[1],c[1])));if(minx>maxx||miny>maxy)continue;
    a3.fromBufferAttribute(attr,ia).applyMatrix4(o.matrixWorld);b3.fromBufferAttribute(attr,ib).applyMatrix4(o.matrixWorld);c3.fromBufferAttribute(attr,ic).applyMatrix4(o.matrixWorld);n.subVectors(b3,a3).cross(e3.subVectors(c3,a3)).normalize();let shade=Math.max((.62+.38*Math.max(0,n.dot(light)))*exposure,em>.35?.94:0);
    const rgb=[Math.min(255,((color>>16)&255)*shade+10+er*em*.18),Math.min(255,((color>>8)&255)*shade+10+eg*em*.18),Math.min(255,(color&255)*shade+10+eb*em*.18)];
-   const face={a,b,c,det,minx,maxx,miny,maxy,rgb,shade,tex,uvs:tex&&uv?[[uv.getX(ia),1-uv.getY(ia)],[uv.getX(ib),1-uv.getY(ib)],[uv.getX(ic),1-uv.getY(ic)]]:null,opacity:mat.transparent?mat.opacity:1,d:(a[2]+b[2]+c[2])/3,em};
+   const fog=scene.fog,fd=fog?Math.max(0,Math.min(.88,(a3.distanceTo(camera.position)-fog.near)/(fog.far-fog.near))):0,fc=fog?.color?.getHex()??0;const face={a,b,c,det,minx,maxx,miny,maxy,rgb,shade,tex,tint,fd,fc,uvs:tex&&uv?[[uv.getX(ia),1-uv.getY(ia)],[uv.getX(ib),1-uv.getY(ib)],[uv.getX(ic),1-uv.getY(ic)]]:null,opacity:mat.transparent?mat.opacity:1,d:(a[2]+b[2]+c[2])/3,em};
    (face.opacity<.999?alpha:opaque).push(face);
   }
  });
- function draw(f,solid){const {a,b,c,det,minx,maxx,miny,maxy,rgb,tex,uvs,opacity,shade}=f;const dx1=b[0]-a[0],dy1=b[1]-a[1],dx2=c[0]-a[0],dy2=c[1]-a[1],inv=1/det;for(let yy=miny;yy<=maxy;yy++){let ry=yy+.5-a[1],rx=minx+.5-a[0],v0=(rx*dy2-ry*dx2)*inv,v1=(dx1*ry-dy1*rx)*inv,step0=dy2*inv,step1=-dy1*inv;for(let xx=minx;xx<=maxx;xx++,v0+=step0,v1+=step1){let v2=1-v0-v1;if(v0<-.0001||v1<-.0001||v2<-.0001)continue;let z=v2*a[2]+v0*b[2]+v1*c[2],p=yy*W+xx;if(z>depth[p]+1e-6)continue;if(solid)depth[p]=z;let k=p*4,r=rgb[0],g=rgb[1],b0=rgb[2];if(tex&&uvs){let u=v2*uvs[0][0]+v0*uvs[1][0]+v1*uvs[2][0],v=v2*uvs[0][1]+v0*uvs[1][1]+v1*uvs[2][1],tx=Math.max(0,Math.min(tex.width-1,(u*tex.width)|0)),ty=Math.max(0,Math.min(tex.height-1,(v*tex.height)|0)),q=(ty*tex.width+tx)*4;r=tex.data[q]*shade+15;g=tex.data[q+1]*shade+15;b0=tex.data[q+2]*shade+15;}
- if(solid){rgba[k]=r;rgba[k+1]=g;rgba[k+2]=b0;rgba[k+3]=255}else{let oldA=rgba[k+3]/255,na=opacity+oldA*(1-opacity);if(na>0){rgba[k]=(r*opacity+rgba[k]*oldA*(1-opacity))/na;rgba[k+1]=(g*opacity+rgba[k+1]*oldA*(1-opacity))/na;rgba[k+2]=(b0*opacity+rgba[k+2]*oldA*(1-opacity))/na;rgba[k+3]=na*255}}
+ function draw(f,solid){const {a,b,c,det,minx,maxx,miny,maxy,rgb,tex,tint,fd,fc,uvs,opacity,shade}=f;const dx1=b[0]-a[0],dy1=b[1]-a[1],dx2=c[0]-a[0],dy2=c[1]-a[1],inv=1/det;for(let yy=miny;yy<=maxy;yy++){let ry=yy+.5-a[1],rx=minx+.5-a[0],v0=(rx*dy2-ry*dx2)*inv,v1=(dx1*ry-dy1*rx)*inv,step0=dy2*inv,step1=-dy1*inv;for(let xx=minx;xx<=maxx;xx++,v0+=step0,v1+=step1){let v2=1-v0-v1;if(v0<-.0001||v1<-.0001||v2<-.0001)continue;let z=v2*a[2]+v0*b[2]+v1*c[2],p=yy*W+xx;if(z>depth[p]+1e-6)continue;if(solid)depth[p]=z;let k=p*4,r=rgb[0],g=rgb[1],b0=rgb[2];if(tex&&uvs){let u=v2*uvs[0][0]+v0*uvs[1][0]+v1*uvs[2][0],v=v2*uvs[0][1]+v0*uvs[1][1]+v1*uvs[2][1],tx=Math.min(tex.width-1,Math.floor((u-Math.floor(u))*tex.width)),ty=Math.min(tex.height-1,Math.floor((v-Math.floor(v))*tex.height)),q=(ty*tex.width+tx)*4;r=tex.data[q]*shade*(tint[0]/255)+15;g=tex.data[q+1]*shade*(tint[1]/255)+15;b0=tex.data[q+2]*shade*(tint[2]/255)+15;}
+ if(fd>0){r=r*(1-fd)+((fc>>16)&255)*fd;g=g*(1-fd)+((fc>>8)&255)*fd;b0=b0*(1-fd)+(fc&255)*fd;}if(solid){rgba[k]=r;rgba[k+1]=g;rgba[k+2]=b0;rgba[k+3]=255}else{let oldA=rgba[k+3]/255,na=opacity+oldA*(1-opacity);if(na>0){rgba[k]=(r*opacity+rgba[k]*oldA*(1-opacity))/na;rgba[k+1]=(g*opacity+rgba[k+1]*oldA*(1-opacity))/na;rgba[k+2]=(b0*opacity+rgba[k+2]*oldA*(1-opacity))/na;rgba[k+3]=na*255}}
  }}}
  for(let f of opaque)draw(f,true);alpha.sort((a,b)=>b.d-a.d);for(let f of alpha)draw(f,false);
- for(let [a,b] of lineFaces){let steps=Math.ceil(Math.max(Math.abs(b[0]-a[0]),Math.abs(b[1]-a[1])));for(let i=0;i<=steps;i++){let t=i/(steps||1),x=Math.round(a[0]+(b[0]-a[0])*t),y=Math.round(a[1]+(b[1]-a[1])*t),z=a[2]+(b[2]-a[2])*t;if(x<0||x>=W||y<0||y>=H||z>depth[y*W+x]+.002)continue;let k=(y*W+x)*4;rgba[k]=rgba[k]*.8+28;rgba[k+1]=rgba[k+1]*.8+37;rgba[k+2]=rgba[k+2]*.8+32}}
+ for(let [a,b] of lineFaces){let steps=Math.ceil(Math.max(Math.abs(b[0]-a[0]),Math.abs(b[1]-a[1])));for(let i=0;i<=steps;i++){let t=i/(steps||1),x=Math.round(a[0]+(b[0]-a[0])*t),y=Math.round(a[1]+(b[1]-a[1])*t),z=a[2]+(b[2]-a[2])*t;if(x<0||x>=W||y<0||y>=H||z>depth[y*W+x]+.002)continue;let k=(y*W+x)*4;rgba[k]=rgba[k]*.66+37;rgba[k+1]=rgba[k+1]*.66+49;rgba[k+2]=rgba[k+2]*.66+43}}
  out.putImageData(frame,0,0);ctx.clearRect(0,0,w,h);ctx.imageSmoothingEnabled=true;ctx.drawImage(buffer,0,0,w,h);
  }};return api;
 }
@@ -224,8 +224,12 @@ function fineTree(g,c,scale=1){let t=group();t.scale.setScalar(scale);g.add(t);l
 for(let j=0;j<7;j++){let a=j*2.399,x=Math.cos(a)*(.38+r()*.35),z=Math.sin(a)*(.38+r()*.34),y=1.65+r()*.52;limb(t,0x897358,[0,.9+j*.085,0],[x,y,z],.032);for(let i=0;i<8;i++){let xx=x+(r()-.5)*.49,yy=y+(r()-.5)*.52,zz=z+(r()-.5)*.50;ico(t,i%3===0?0xa2b77a:i%3===1?c:0x5b8b68,xx,yy,zz,.17+r()*.13,.14+r()*.10,.17+r()*.13);}}}
 add('fineTree','精细湖畔树','garden','tree',0x7fa471,'decor',(g,c)=>fineTree(g,c,1.3),'多层枝杈和树冠');
 
+const builder=window.SunlitBuilder({THREE,group,box,sphere,ico,cyl,cone,limb,mesh,seed,C,glowMat,glassMat,add,invalidate:()=>{dirty=true}});
+const legacyArchitecture=new Set(['woodwall','plaster','brick','stonewall','window','door','floor','stonefloor','roof','flat','pillar','stairs','fineWall','fineWindow','fineDoor','fineRoof','shopwall','fineBalcony','finePlanter','fineLamp']);
+for(const a of A)if(['house','store'].includes(a.slot)||legacyArchitecture.has(a.id))a.legacyOnly=true;
 const items=new Map(A.map(a=>[a.id,a]));
 const biomes={
+builderLake:{name:'湖畔新地块',desc:'从一块空地开始，铺楼板、沿边砌墙、拼门窗和屋顶。自由搭建自己的小镇。',weather:'晴 · 湖风',grass:0x9aaf79,side:0xa8aa9b,tint:0xc9e5de,tree:0x779d69,style:'builder'},
 fineLake:{name:'湖畔茶邮局',desc:'一栋细腻纹理的原创湖畔小屋。可旋转观察每一块砖、窗框、瓦片和栏杆。',weather:'晴 · 湖风',grass:0xa7b29d,side:0xa8aa9b,tint:0xd9e8d9,tree:0x7ca16d,style:'fineCafe'},
 harbor:{name:'海风街角',desc:'便利店、海岸公路与傍晚的灯光，你可以慢慢建出自己的街区。',weather:'黄昏 · 海风',grass:0xbac6b7,side:0x8995a0,tint:0xe2b4b4,tree:0x5e9675,style:'mart'},
 meadow:{name:'微风原野',desc:'风穿过草地，房子在这里慢慢长出来。',weather:'晴 · 春风',grass:0xa9cb8b,side:0xb79a79,tint:0xd9eddf,tree:0x83a96e,style:'cottage'},
@@ -234,10 +238,11 @@ autumn:{name:'金色山谷',desc:'枫叶落下，暖色村庄像一封秋日来�
 alpine:{name:'雪峰花径',desc:'远山与清新的晨雾，给木屋留下宁静。',weather:'晴 · 山雾',grass:0xa5bcaa,side:0xa6a99a,tint:0xd8e8ec,tree:0x6f9c84,style:'chalet'}};
 const bounds=7, size=15, floorHeight=1.55;
 const root=group(),buildRoot=group();scene.add(root,buildRoot);
-const grid=new THREE.GridHelper(size,size,0x90c3b3,0x90c3b3);grid.visible=false;$('grid').setAttribute('aria-pressed','false');$('grid').style.opacity='.55';grid.position.y=.012;grid.material.transparent=true;grid.material.opacity=.26;scene.add(grid);
+const grid=new THREE.GridHelper(size,size,0x90c3b3,0x90c3b3);grid.visible=false;$('grid').setAttribute('aria-pressed','false');$('grid').style.opacity='.55';grid.position.y=.04;grid.material.transparent=true;grid.material.opacity=.26;scene.add(grid);
 const ghostRoot=group();ghostRoot.visible=false;scene.add(ghostRoot);let ghostKey='';const cursor=box(scene,0x90d6ab,0,.025,0,.94,.045,.94);cursor.material=new THREE.MeshBasicMaterial({color:0x9bdbb3,transparent:true,opacity:.48});cursor.castShadow=false;cursor.visible=false;
 const skyRoot=group();scene.add(skyRoot);let decorAnim=[];
-let current='fineLake',mode='build',category='shop',selected='fineCafe',paint=null,rotation=0,level=0,showGrid=false,night=false,weatherIndex=1,roofHidden=false;
+const environment=window.SunlitEnvironment({THREE,mesh,box,sphere,ico,cyl,limb,group,seed,material:builder.material,grass:()=>fineMaterial('grassDemo'),water:()=>fineMaterial('waterDemo'),root,skyRoot,scene,camera,viewport,soft,buildRoot});
+let current='builderLake',mode='build',category='floors',selected='bFoundation',paint=null,rotation=0,level=0,showGrid=false,night=false,weatherIndex=1,roofHidden=false,autoEdge=true;
 const SAVE_KEY='sunlit-garden-life-v3', LEGACY_KEYS=['sunlit-fine-demo-v3','sunlit-harbor-3d-v2'];
 const SEASONS=['春季','夏季','秋季','冬季'], SEASON_DAYS=7;
 const PETS={cat:{name:'橘猫',c:0xe9a868},dog:{name:'柴犬',c:0xc79560},rabbit:{name:'白兔',c:0xf7eedc},chicken:{name:'小母鸡',c:0xffe6c1}};
@@ -247,10 +252,10 @@ function worldWeather(key,day){if(day===1)return key==='harbor'?1:0;let r=seed(d
 function normalizeWorld(w,key){w.day=Math.max(1,Math.floor(w.day||1));w.harvest=Math.max(0,Number(w.harvest)||0);w.inventory=w.inventory||{};w.pet=w.pet&&PETS[w.pet.kind]?w.pet:defaultPet();w.pet.name=String(w.pet.name||PETS[w.pet.kind].name).slice(0,16);for(const n of ['hunger','joy','bond'])w.pet[n]=Math.max(0,Math.min(100,Number(w.pet[n])||0));if(!Number.isInteger(w.weather)||w.weather<0||w.weather>5)w.weather=worldWeather(key,w.day);return w}
 function validSave(v){if(!v||![1,2].includes(v.version)||!v.worlds||Array.isArray(v.worlds)||!Object.keys(v.worlds).length)return false;return Object.entries(v.worlds).every(([key,w])=>biomes[key]&&w&&Array.isArray(w.objects)&&w.objects.length<=4000&&w.objects.every(o=>o&&items.has(o.id)&&typeof o.uid==='string'&&[o.x,o.z,o.r,o.l,o.c].every(Number.isFinite)&&Math.abs(o.x)<=bounds&&Math.abs(o.z)<=bounds&&o.l>=0&&o.l<=2))}
 let saved={version:2,current,worlds:{}};try{let v=JSON.parse(localStorage.getItem(SAVE_KEY)||'null');if(validSave(v))saved=v;else{for(let k of LEGACY_KEYS){let old=JSON.parse(localStorage.getItem(k)||'null');if(validSave(old)){Object.assign(saved.worlds,old.worlds);saved.current=old.current}}}}catch{}
-saved.version=2;
+saved.version=2;if(!saved.buildEdition){saved.current='builderLake';saved.buildEdition=true;}
 let stacks={},models=new Map(),seq=Date.now(),state;
 function obj(id,x,z,extra={}){return {uid:'o'+(++seq),id,x,z,r:0,l:0,c:items.get(id).col,stage:0,watered:false,...extra}}
-function starter(key){if(key==='fineLake'){
+function legacyStarter(key){if(key==='fineLake'){
 let objects=[obj('fineCafe',0,-1),obj('fineTree',-3,-2,{c:0x779c72}),obj('fineTree',3,-3,{c:0x91a976}),obj('finePlanter',-3,1),obj('finePlanter',3,1),obj('bench',3,2),obj('streetlight',-4,2),obj('streetlight',4,2),obj('cat',1,2),obj('crate',-2,2),obj('pot',-3,1),obj('flowers',-4,3),obj('flowers',4,3),obj('rose',3,-1),obj('mail',-3,0)];
 for(let x=-2;x<=2;x++)objects.push(obj('pavement',x,2));for(let x=-2;x<=2;x++)objects.push(obj('path',x,3));
 for(let x=-5;x<=-4;x++)for(let z=-2;z<=-1;z++){objects.push(obj('soil',x,z));objects.push(obj(z===-1?'wheat':'tomato',x,z,{stage:1,watered:true}))}
@@ -263,6 +268,40 @@ return {day:1,harvest:0,objects};}
 const b=biomes[key];let objects=[obj(b.style,1,-1),obj('oak',-5,-3,{c:b.tree}),obj(key==='coast'?'palm':'cherry',5,-3,{c:key==='autumn'?0xdca675:items.get('cherry').col}),obj('bench',4,1),obj('lamp',3,2),obj('well',-1,-3),obj('pond',-5,3),obj('flowers',-2,-2),obj('flowers',4,3,{c:0xedb3c0}),obj('hedge',5,0),obj('cat',3,0),obj('chicken',-4,2),obj('crate',-2,-3),obj('mail',1,2),obj('barrel',3,-3),obj(key==='coast'?'cottage':key==='alpine'?'barn':'coastHouse',-3,-5,{r:Math.PI/2}),obj('table',4,-1),obj('umbrella',5,-1),obj('apple',-6,-1),obj('rose',2,3),obj('whitefence',3,4),obj('whitefence',4,4),obj('lamp',-1,4)];
 for(let z=1;z<=5;z++)objects.push(obj('path',0,z));for(let x=-3;x<=0;x++)objects.push(obj('path',x,-3));for(let x=1;x<=4;x++)objects.push(obj('woodpath',x,1));for(let x=-3;x<=-2;x++)for(let z=1;z<=3;z++){objects.push(obj('soil',x,z));objects.push(obj(['carrot','tomato','wheat','cabbage','strawberry','pumpkin'][(x+3)*3+z-1],x,z,{stage:z===3?2:1,watered:z!==1}))}
 for(let x=-3;x<=-2;x++)objects.push(obj('whitefence',x,4));for(let z=1;z<=3;z++)objects.push(obj('whitefence',-4,z,{r:Math.PI/2}));return {day:1,harvest:0,objects}}
+function starter(key){
+ if(key==='builderLake')return {day:1,harvest:0,objects:[]};
+ const w=legacyStarter(key);
+ w.objects=w.objects.filter(o=>!['house','store'].includes(items.get(o.id).slot));
+ return w;
+}
+function modularDemo(key){
+ const o=[],put=(id,x,z,l=0,r=0,c)=>o.push(obj(id,x,z,{l,r,...(c===undefined?{}:{c})})),q=Math.PI/2;
+ const z0=-2;
+ for(const [x0,floors,facade] of [[-2,2,'brick'],[0,1,'plaster']]){
+  for(let l=0;l<floors;l++){
+   for(let x=x0;x<=x0+1;x++)for(let z=z0;z<=z0+2;z++)put(l?'bFloorWood':'bFoundation',x,z,l);
+   for(let x=x0;x<=x0+1;x++){
+    put(l?(x===x0?'bWindow':'bCurtain'):(x===x0?(facade==='brick'?'bArchDoor':'bBlueDoor'):'bShopGlass'),x,z0+2,l,0);
+    put(l?'bCurtain':facade==='brick'?'bBrick':'bPlaster',x,z0,l,2*q);
+   }
+   for(let z=z0;z<=z0+2;z++){
+    if(x0===-2||l>0)put(z===z0+1?'bWindow':'bBrick',x0,z,l,3*q);
+    if(x0===0||l>0)put(z===z0+1?'bBlueWindow':facade==='brick'?'bBrick':'bPlaster',x0+1,z,l,q);
+   }
+  }
+  let top=floors-1;
+  for(let z=z0;z<=z0+2;z++){put(facade==='brick'?'bSlateL':'bRoofL',x0,z,top);put(facade==='brick'?'bSlateR':'bRoofR',x0+1,z,top)}
+  for(let x=x0;x<=x0+1;x++){put(x===x0?'bGableL':'bGableR',x,z0+2,top);put(x===x0?'bGableR':'bGableL',x,z0,top,2*q)}
+  put('bChimney',x0,z0+1,top);put('bAwning',x0+1,z0+2,0,0,facade==='brick'?0xc4936d:0xc37355);put('bLantern',x0,z0+2,0);
+  put('bFlowerbox',x0+1,z0+2,top);put('bGutter',x0+1,z0+2,top);
+  put('bStairs',x0,z0+3,0,2*q);
+ }
+ put('bBalcony',-2,0,1);put('bIvy',-2,-1,0,3*q);put('bShopSign',1,0,0);put('bCornice',-2,0,0);put('bCornice',-1,0,0);
+ for(let x=-3;x<=2;x++)put('bFloorStone',x,1);
+ put('bench',3,1);put('pot',-3,0);put('fineTree',4,-3);put('fineTree',-4,-3);put('flowers',3,1);put('streetlight',3,2);
+ for(let x=-5;x<=-4;x++)for(let z=-1;z<=0;z++){put('soil',x,z);put(z===0?'tomato':'wheat',x,z)}
+ return {day:1,harvest:0,objects:o};
+}
 function getWorld(key){return normalizeWorld(saved.worlds[key]||(saved.worlds[key]=starter(key)),key)}
 function persist(show=false){saved.current=current;saved.savedAt=new Date().toISOString();try{localStorage.setItem(SAVE_KEY,JSON.stringify(saved));$('save-status').textContent='已自动保存';if(show)notice('已保存所有场景、农场、宠物和季节。')}catch(e){$('save-status').textContent='存档失败 · 请导出';if(show)notice('浏览器禁止本地保存，请导出存档。');}}
 function exportSave(){persist();const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(saved,null,2)],{type:'application/json'}));a.download='晴日小筑-存档-'+new Date().toISOString().slice(0,10)+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);notice('已导出全部场景存档。')}
@@ -271,11 +310,11 @@ function carePet(action){record();const pet=state.pet;if(action==='feed'){let fo
 function updateLifeUI(){const p=state.pet,s=seasonOf(state.day);$('season').textContent=SEASONS[s]+' '+((state.day-1)%SEASON_DAYS+1)+'/'+SEASON_DAYS;$('pet-label').textContent=PETS[p.kind].name+' · '+p.name;$('pet-name').value=p.name;$('pet-kind').value=p.kind;$('pet-hunger').value=p.hunger;$('pet-joy').value=p.joy;$('pet-bond').textContent=p.bond;$('harvest-bag').textContent=Object.entries(state.inventory).filter(([id,n])=>CROPS[id]&&n>0).map(([id,n])=>items.get(id).name+' × '+n).join(' · ')||'暂无收获';$('weather-select').value=String(state.weather);$('season-select').value=String(s);window.GardenMusic?.sync(s,state.weather)}
 const petRoot=group();scene.add(petRoot);let petModel=null,petTarget=null,petTick=0;
 function makePet(g,kind){const c=PETS[kind].c;if(kind==='cat'||kind==='chicken'){items.get(kind).make(g,c,{});return}const rabbit=kind==='rabbit',dark=rabbit?0xd7c9b9:0x9b694c;box(g,c,0,.22,0,.30,.27,.39);box(g,c,0,.36,.19,.28,.26,.23);box(g,0xffeddb,0,.30,.31,.20,.12,.08);box(g,0x443c36,0,.33,.365,.055,.045,.02);for(let side of [-1,1]){box(g,0x413b36,side*.08,.40,.308,.038,.045,.025);for(let z of [-.13,.14])box(g,dark,side*.10,.075,z,.085,.15,.10);if(rabbit){box(g,c,side*.075,.60,.19,.095,.33,.09);box(g,0xe6b1aa,side*.075,.61,.241,.046,.24,.02)}else{let ear=cone(g,dark,side*.10,.53,.19,.073,.15);ear.rotation.z=side*-.13}}if(rabbit)sphere(g,0xfff8ea,0,.24,-.26,.105);else{limb(g,c,[0,.28,-.19],[.04,.46,-.32],.055);limb(g,c,[.04,.46,-.32],[.07,.53,-.19],.06)}}
-function petCellAllowed(x,z){if(Math.abs(x)>6||Math.abs(z)>6||current==='fineLake'&&z>=3)return false;return !state.objects.some(o=>o.l===0&&(['store','house'].includes(items.get(o.id).slot)?Math.abs(o.x-x)<=2.35&&Math.abs(o.z-z)<=1.65:!['floor'].includes(items.get(o.id).slot)&&Math.hypot(o.x-x,o.z-z)<.7))}
+function petCellAllowed(x,z){if(Math.abs(x)>6||Math.abs(z)>6||(current==='fineLake'&&z>=3||current==='builderLake'&&z>=4))return false;return !state.objects.some(o=>o.l===0&&(['store','house'].includes(items.get(o.id).slot)?Math.abs(o.x-x)<=2.35&&Math.abs(o.z-z)<=1.65:!['floor'].includes(items.get(o.id).slot)&&Math.hypot(o.x-x,o.z-z)<.7))}
 function petDestination(){for(let i=0;i<80;i++){let x=Math.round(Math.random()*12-6),z=Math.round(Math.random()*12-6);if(petCellAllowed(x,z))return new THREE.Vector3(x,0,z)}return null}
 function refreshPet(){if(petModel){petRoot.remove(petModel)}petModel=group();makePet(petModel,state.pet.kind);petModel.scale.setScalar(1.40);petRoot.add(petModel);const pos=petDestination();petModel.visible=!!pos;if(pos)petModel.position.copy(pos);petTarget=null;petTick=0;dirty=true}
 function animatePet(t){if(!petModel||!petModel.visible)return;let dt=Math.min(.25,Math.max(0,(t-petTick)/1000));petTick=t;if(!petTarget||petModel.position.distanceTo(petTarget)<.08){petTarget=petDestination();return}let d=petTarget.clone().sub(petModel.position);let step=Math.min(d.length(),dt*.45);d.normalize();let x=petModel.position.x+d.x*step,z=petModel.position.z+d.z*step;if(!petCellAllowed(x,z)){petTarget=null;return}petModel.position.x=x;petModel.position.z=z;petModel.rotation.y=Math.atan2(d.x,d.z);petModel.position.y=Math.abs(Math.sin(t*.012))*.025;dirty=true}
-function seasonalVisual(){const s=seasonOf(state.day),target=[0xaed8a9,0x89b965,0xd4a15b,0xe9f0e9][s];const changes=new Map(),cropUids=new Set(state.objects.filter(o=>items.get(o.id)?.slot==='crop').map(o=>o.uid));for(let container of [root,buildRoot])container.traverse(m=>{if(!m.isMesh||!m.material?.color)return;if(container===buildRoot&&cropUids.has(m.userData.uid))return;let base=m.userData.seasonBase||m.material;const col=base.color;let green=col.g>col.r*1.03&&col.g>col.b*1.06,grass=base===fineMaterial('grassDemo');if(!green&&!grass)return;if(!m.userData.seasonBase)m.userData.seasonBase=base;let key=base.uuid+'-'+s;if(!changes.has(key)){let clone=seasonMaterials.get(key);if(!clone){clone=base.clone();clone.color.lerp(new THREE.Color(target),s===0?.12:s===3?.88:.6);if(grass&&s!==0){let cv=document.createElement('canvas');cv.width=cv.height=64;let ctx=cv.getContext('2d'),rnd=seed(s*1381),pal=s===3?['#dce6e2','#f1f5ef','#e4ede8','#c7d4cb','#d0dfd6']:s===2?['#bcb17a','#c8bc85','#d0bc7f','#aca573','#a6a878']:['#83a86c','#91b573','#78a06a','#a7bc79','#8fa76c'];ctx.fillStyle=pal[0];ctx.fillRect(0,0,64,64);for(let n=0;n<200;n++){ctx.fillStyle=pal[Math.floor(rnd()*pal.length)];ctx.fillRect(Math.floor(rnd()*32)*2,Math.floor(rnd()*32)*2,2+Math.floor(rnd()*4),2)}let tex=new THREE.CanvasTexture(cv);tex.colorSpace=THREE.SRGBColorSpace;tex.magFilter=THREE.NearestFilter;tex.minFilter=THREE.NearestFilter;clone.map=tex;clone.color.setHex(0xffffff)}seasonMaterials.set(key,clone)}changes.set(key,clone)}m.material=changes.get(key)});viewport.classList.toggle('winter',s===3);dirty=true}
+function seasonalVisual(){const s=seasonOf(state.day),target=[0xaed8a9,0x89b965,0xd4a15b,0xe9f0e9][s];const changes=new Map(),cropUids=new Set(state.objects.filter(o=>items.get(o.id)?.slot==='crop').map(o=>o.uid)),archUids=new Set(state.objects.filter(o=>o.id.startsWith('b')&&['build','doors','roof','floors','details'].includes(items.get(o.id).cat)).map(o=>o.uid));for(let container of [root,buildRoot])container.traverse(m=>{if(!m.isMesh||!m.material?.color)return;if(m.userData.snowCap){m.visible=s===3;return}if(container===buildRoot&&(cropUids.has(m.userData.uid)||archUids.has(m.userData.uid)))return;let base=m.userData.seasonBase||m.material;const col=base.color;let green=col.g>col.r*1.03&&col.g>col.b*1.06,grass=base===fineMaterial('grassDemo');if(!green&&!grass)return;if(!m.userData.seasonBase)m.userData.seasonBase=base;let key=base.uuid+'-'+s;if(!changes.has(key)){let clone=seasonMaterials.get(key);if(!clone){clone=base.clone();clone.color.lerp(new THREE.Color(target),s===0?.12:s===3?.88:.6);if(grass&&s!==0){let cv=document.createElement('canvas');cv.width=cv.height=64;let ctx=cv.getContext('2d'),rnd=seed(s*1381),pal=s===3?['#dce6e2','#f1f5ef','#e4ede8','#c7d4cb','#d0dfd6']:s===2?['#bcb17a','#c8bc85','#d0bc7f','#aca573','#a6a878']:['#83a86c','#91b573','#78a06a','#a7bc79','#8fa76c'];ctx.fillStyle=pal[0];ctx.fillRect(0,0,64,64);for(let n=0;n<200;n++){ctx.fillStyle=pal[Math.floor(rnd()*pal.length)];ctx.fillRect(Math.floor(rnd()*32)*2,Math.floor(rnd()*32)*2,2+Math.floor(rnd()*4),2)}let tex=new THREE.CanvasTexture(cv);tex.colorSpace=THREE.SRGBColorSpace;tex.magFilter=THREE.NearestFilter;tex.minFilter=THREE.NearestFilter;clone.map=tex;clone.color.setHex(0xffffff)}seasonMaterials.set(key,clone)}changes.set(key,clone)}m.material=changes.get(key)});viewport.classList.toggle('winter',s===3);dirty=true}
 const seasonMaterials=new Map();
 function snap(){return JSON.stringify(state)}
 function record(){let s=stacks[current]||(stacks[current]={undo:[],redo:[]});s.undo.push(snap());if(s.undo.length>60)s.undo.shift();s.redo=[]}
@@ -283,7 +322,8 @@ function restore(v){saved.worlds[current]=state=normalizeWorld(JSON.parse(v),cur
 function undo(){let s=stacks[current];if(!s?.undo.length)return;s.redo.push(snap());restore(s.undo.pop());notice('已撤销上一步')}
 function redo(){let s=stacks[current];if(!s?.redo.length)return;s.undo.push(snap());restore(s.redo.pop());notice('已恢复上一步')}
 function clear(g){while(g.children.length){const o=g.children[g.children.length-1];o.traverse(m=>{if(m.geometry&&(m.geometry.type==='ExtrudeGeometry'||m.userData.ownGeometry))m.geometry.dispose()});g.remove(o)}}
-function terrain(key){clear(root);clear(skyRoot);decorAnim=[];let b=biomes[key],rand=seed(Object.keys(biomes).indexOf(key)*937+51);
+function terrain(key){clear(root);clear(skyRoot);environment.reset();decorAnim=[];let b=biomes[key],rand=seed(Object.keys(biomes).indexOf(key)*937+51);
+if(key==='builderLake'){environment.scenery();$('scene-title').textContent=b.name;$('scene-desc').textContent=b.desc;return}
 if(key==='fineLake'){
 const lay=(m,n)=>{m.userData.drawLayer=n;return m};
 lay(box(root,0xa3a99b,0,-.46,0,15.4,.75,15.4),-4);
@@ -334,8 +374,17 @@ for(let i=0;i<8;i++){const x= -11+rand()*22,z=-10+rand()*20;if(Math.abs(x)<8&&Ma
 for(let i=0;i<4;i++){let cloud=group();for(let j=0;j<4;j++)sphere(cloud,0xfbfff4,(j-1.5)*.6,Math.sin(j)*.12,0,.67,.24+.07*(j%2),.36);cloud.position.set(-9+i*6,7+rand()*1.5,-11+rand()*6);skyRoot.add(cloud);decorAnim.push({m:cloud,x:cloud.position.x,phase:i*2})}
 viewport.style.background='radial-gradient(ellipse at 42% 22%,#fff9df 0%,#'+b.tint.toString(16)+' 57%,#c6ded2 100%)';
 $('scene-title').textContent=b.name;$('scene-desc').textContent=b.desc;$('weather').textContent=b.weather}
-function attachModel(o){const item=items.get(o.id);if(!item)return;let g=group();item.make(g,o.c,o);g.position.set(o.x,o.l*floorHeight,o.z);g.rotation.y=o.r;g.userData.uid=o.uid;g.traverse(m=>{m.userData.uid=o.uid;if(m.userData.roofPart)m.visible=!roofHidden});if(item.slot==='roof')g.visible=!roofHidden;buildRoot.add(g);models.set(o.uid,g)}
-function refresh(){dirty=true;clear(buildRoot);models.clear();state=normalizeWorld(state,current);state.objects.forEach(attachModel);seasonalVisual();updateLifeUI();$('build-count').textContent=state.objects.filter(o=>!['crop','soil'].includes(items.get(o.id)?.slot)).length;$('crop-count').textContent=state.objects.filter(o=>items.get(o.id)?.slot==='crop').length;$('harvest-count').textContent=state.harvest;$('day').textContent='第 '+state.day+' 天';let s=stacks[current];$('undo').disabled=!s?.undo.length;$('redo').disabled=!s?.redo.length}
+function attachModel(o){const item=items.get(o.id);if(!item)return;let g=group();item.make(g,o.c,o);g.position.set(o.x,o.l*floorHeight,o.z);g.rotation.y=o.r;g.userData.uid=o.uid;g.traverse(m=>{m.userData.uid=o.uid;if(m.userData.roofPart)m.visible=!roofHidden});if(['roof','roofEdge','roofDecor'].includes(item.slot))g.visible=!roofHidden;buildRoot.add(g);models.set(o.uid,g)}
+function refresh(){dirty=true;state=normalizeWorld(state,current);
+const previous=new Map(models), active=new Set();
+for(const o of state.objects){
+ active.add(o.uid);const m=previous.get(o.uid), sig=JSON.stringify(o)+'|'+roofHidden;
+ if(m&&m.userData.signature===sig)continue;
+ if(m){buildRoot.remove(m);m.traverse(n=>{if(n.geometry?.type==='ExtrudeGeometry'||n.userData.ownGeometry)n.geometry.dispose()});models.delete(o.uid)}
+ attachModel(o);const newM=models.get(o.uid);if(newM)newM.userData.signature=sig;
+}
+for(const [uid,m] of previous)if(!active.has(uid)){buildRoot.remove(m);m.traverse(n=>{if(n.geometry?.type==='ExtrudeGeometry'||n.userData.ownGeometry)n.geometry.dispose()});models.delete(uid)}
+seasonalVisual();environment.setWeather(state.weather);updateLifeUI();$('build-count').textContent=state.objects.filter(o=>!['crop','soil'].includes(items.get(o.id)?.slot)).length;$('crop-count').textContent=state.objects.filter(o=>items.get(o.id)?.slot==='crop').length;$('harvest-count').textContent=state.harvest;$('day').textContent='第 '+state.day+' 天';let s=stacks[current];$('undo').disabled=!s?.undo.length;$('redo').disabled=!s?.redo.length}
 function switchBiome(key){ghostRoot.visible=false;current=key;state=getWorld(key);$('biome').value=key;terrain(key);applyWeather(state.weather,false);refresh();refreshPet();persist();resetCamera()}
 function notice(msg){$('context').textContent=msg}
 function icon(a){const c='#'+a.col.toString(16).padStart(6,'0');let art='';
@@ -357,77 +406,94 @@ case 'cat':art='<path d="m16 18 3-13 12 10 17-2 9-9 3 17Q67 44 36 45T16 18" fill
 case 'bird':art='<ellipse cx="30" cy="32" rx="21" ry="12" fill="'+c+'"/><circle cx="48" cy="20" r="11" fill="'+c+'"/><path d="m56 21 9 4-9 4" fill="#dca35d"/><circle cx="50" cy="18" r="2" fill="#674f40"/><path d="M48 9q0-9 8-4" stroke="#d37a69" stroke-width="5"/>';break;
 default:art='<path d="M13 17 35 6 57 17V38L35 48 13 38Z" fill="'+c+'"/><path d="M13 17 35 29 57 17M35 29V48" fill="none" stroke="#fff6d8" stroke-width="3"/>';
 }return '<svg viewBox="0 0 70 50" aria-hidden="true"><ellipse cx="35" cy="45" rx="27" ry="3" fill="#a5baa04b"/>'+art+'</svg>'}
-const labels={build:'墙体',roof:'屋檐',doors:'门窗',shop:'店铺',street:'街道',decor:'摆设',garden:'绿植',farm:'农场'};
-const glyphs={build:'墙',roof:'檐',doors:'窗',shop:'店',street:'路',decor:'饰',garden:'花',farm:'田'};
-function inCategory(a,id){if(id==='roof')return ['roof','flat','fineRoof'].includes(a.id);if(id==='doors')return ['door','window','shopwall','fineWindow','fineDoor'].includes(a.id);if(id==='build')return a.cat==='build'&&!['roof','flat','door','window','fineRoof','fineWindow','fineDoor'].includes(a.id);return a.cat===id;}
+const labels={floors:'楼板',build:'墙体',doors:'门窗',roof:'屋顶',details:'细节',shop:'店铺',street:'街道',decor:'摆设',garden:'绿植',farm:'农场'};
+const glyphs={floors:'基',build:'墙',doors:'窗',roof:'瓦',details:'饰',shop:'店',street:'路',decor:'物',garden:'花',farm:'田'};
+function inCategory(a,id){return !a.legacyOnly&&a.cat===id;}
 function renderCatalog(){const tabs=$('tabs');tabs.innerHTML='';for(const [id,title] of Object.entries(labels)){let b=document.createElement('button');b.innerHTML='<strong>'+glyphs[id]+'</strong><small>'+title+'</small>';b.setAttribute('aria-label',title);b.setAttribute('role','tab');b.setAttribute('aria-selected',category===id);b.classList.toggle('active',category===id);b.addEventListener('click',()=>{category=id;renderCatalog()});tabs.append(b)}
-const cat=$('catalog');cat.innerHTML='';for(const a of A.filter(x=>inCategory(x,category))){let b=document.createElement('button');b.className='asset'+(selected===a.id?' active':'');b.dataset.asset=a.id;b.setAttribute('aria-label',a.name);b.innerHTML='<span class="ico">'+icon(a)+'</span><span>'+a.name+'</span>';b.addEventListener('click',()=>selectAsset(a.id));cat.append(b)}$('catalog-count').textContent=A.length+' 种素材 · 随心搭建';$('catalog-title').textContent=labels[category]+' · '+A.filter(x=>inCategory(x,category)).length;renderSelected()}
-function selectAsset(id){selected=id;paint=null;const a=items.get(id);if(a.slot==='crop'||a.slot==='soil')level=0;setMode('build');$('catalog').querySelectorAll('button').forEach(b=>b.classList.toggle('active',b.dataset.asset===selected));renderSelected();notice('已选择 '+a.name+' · 点地面放置')}
+const cat=$('catalog');cat.innerHTML='';for(const a of A.filter(x=>inCategory(x,category))){let b=document.createElement('button');b.className='asset'+(selected===a.id?' active':'');b.dataset.asset=a.id;b.setAttribute('aria-label',a.name);b.innerHTML='<span class="ico">'+icon(a)+'</span><span>'+a.name+'</span>';b.addEventListener('click',()=>selectAsset(a.id));cat.append(b)}$('catalog-count').textContent=A.filter(x=>!x.legacyOnly).length+' 种独立素材 · 无预制房屋';$('catalog-title').textContent=labels[category]+' · '+A.filter(x=>inCategory(x,category)).length;renderSelected()}
+function selectAsset(id){selected=id;paint=null;const a=items.get(id);autoEdge=true;updateEdgeButton();if(a.slot==='crop'||a.slot==='soil')level=0;setMode('build');$('catalog').querySelectorAll('button').forEach(b=>b.classList.toggle('active',b.dataset.asset===selected));renderSelected();notice('已选择 '+a.name+' · 点地面放置')}
 function renderSelected(){const a=items.get(selected);$('selected-name').textContent=a.name;$('selected-desc').textContent=a.desc||'点击地面放置';const sw=$('swatches');sw.innerHTML='';if(a.paint){const colors=[a.col,...PALETTE.filter(c=>c!==a.col)];for(const c of colors){let b=document.createElement('button');b.className='swatch'+((paint??a.col)===c?' active':'');b.style.background='#'+c.toString(16).padStart(6,'0');b.setAttribute('aria-label','配色 #'+c.toString(16));b.onclick=()=>{paint=c;renderSelected()};sw.append(b)}}else sw.textContent=['crop','soil'].includes(a.slot)?'自然作物色':'固定精细材质';$('angle').textContent=Math.round(rotation*180/Math.PI)%360+'°';$('level').textContent=level+1}
-function setMode(m){dirty=true;ghostRoot.visible=false;mode=m;document.querySelectorAll('#modes button').forEach(b=>b.classList.toggle('active',b.dataset.mode===m));if(m==='build')notice('点地面放置 · 拖动旋转场景');if(m==='water')notice('浇水模式 · 点作物浇水');if(m==='harvest')notice('收获模式 · 点击成熟作物');if(m==='delete')notice('拆除模式 · 点击物件或对应网格');if(m==='view')notice('观景模式 · 自由拖动与缩放');cursor.visible=false}
-function rotate(){rotation=(rotation+Math.PI/2)%(Math.PI*2);renderSelected();notice('素材已旋转 '+$('angle').textContent)}
+function setMode(m){dirty=true;ghostRoot.visible=false;mode=m;document.querySelectorAll('#modes button').forEach(b=>b.classList.toggle('active',b.dataset.mode===m));if(m==='build'){if(current==='builderLake'&&elevation<.22){elevation=.36;cameraUpdate()}if(!showGrid){showGrid=true;grid.visible=true;$('grid').setAttribute('aria-pressed','true');$('grid').style.opacity='1'}notice('点格子铺地板 · 点格边放墙、窗、门 · 拖动旋转')};if(m==='water')notice('浇水模式 · 点作物浇水');if(m==='harvest')notice('收获模式 · 点击成熟作物');if(m==='delete')notice('拆除模式 · 点击物件或对应网格');if(m==='view'){notice('观景模式 · 自由拖动与缩放');}cursor.visible=false}
+function updateEdgeButton(){$('edge-snap').textContent=autoEdge?'自动贴边':'锁定朝向';$('edge-snap').setAttribute('aria-pressed',String(autoEdge))}
+function rotate(){rotation=(rotation+Math.PI/2)%(Math.PI*2);autoEdge=false;updateEdgeButton();renderSelected();notice('已锁定朝向 '+$('angle').textContent+'；点自动贴边恢复') }
 function setLevel(l){level=l;renderSelected();notice('当前楼层：'+(level+1)+' 层')}
 function sameCell(o,x,z,l){return o.x===x&&o.z===z&&o.l===l}
 function houseNearby(x,z,l){return state.objects.some(o=>['house','store'].includes(items.get(o.id)?.slot)&&o.l===l&&Math.abs(o.x-x)<=(items.get(o.id).slot==='store'?2:1)&&Math.abs(o.z-z)<=(items.get(o.id).slot==='store'?1:1))}
-function canPlace(a,x,z){if(Math.abs(x)>bounds||Math.abs(z)>bounds)return '请选择土地内的网格';
-const l=a.slot==='crop'||a.slot==='soil'?0:level;
-const list=state.objects.filter(o=>sameCell(o,x,z,l));
-if(a.slot==='crop'){
- if(!list.some(o=>items.get(o.id).slot==='soil'))return '先选择「松软菜地」铺在这里，再播种。';
- if(list.some(o=>items.get(o.id).slot==='crop'))return '这里已经种了作物。';
+function isEdge(a){return ['wall','roofEdge','facade'].includes(a.slot)}
+function edgePosition(x,z,r){const q=((Math.round(r/(Math.PI/2))%4)+4)%4;return {x2:2*x+[0,1,0,-1][q],z2:2*z+[1,0,-1,0][q]}}
+function edgeEqual(o,x,z,l,r){if(o.l!==l)return false;const a=edgePosition(o.x,o.z,o.r),b=edgePosition(x,z,r);return a.x2===b.x2&&a.z2===b.z2}
+function edgeOccupant(a,x,z,r){if(!isEdge(a))return null;return state.objects.find(o=>items.get(o.id)?.slot===a.slot&&edgeEqual(o,x,z,level,r)&&(a.slot!=='facade'||o.id===a.id))||null}
+function canPlace(a,x,z,r=rotation){
+ if(a.legacyOnly)return '整屋预制件已停用，请逐块建造。';
+ if(Math.abs(x)>bounds||Math.abs(z)>bounds)return '请选择建造范围内的网格';
+ if(current==='builderLake'&&z>=4&&a.id!=='woodpath')return '这里是湖水，请在岸上建造';
+ const l=['crop','soil'].includes(a.slot)?0:level;
+ const list=state.objects.filter(o=>sameCell(o,x,z,l));
+ if(a.slot==='crop'){
+  if(!list.some(o=>items.get(o.id).slot==='soil'))return '先铺松软菜地，再播种。';
+  if(list.some(o=>items.get(o.id).slot==='crop'))return '这里已经种了作物。';
+  return '';
+ }
+ if(houseNearby(x,z,l)&&!(roofHidden&&a.slot==='decor'))return '这里保留了旧版预制建筑，可拆除后逐块建造。';
+ // Wall windows/doors replace the same physical edge, regardless of which neighboring tile was clicked.
+ if(isEdge(a)){
+  const existing=edgeOccupant(a,x,z,r);
+  if(existing&&existing.id===a.id&&existing.c===(paint??a.col))return '这一边已有相同部件，选择不同部件即可替换。';
+  return '';
+ }
+ if(a.slot==='floor'){if(list.some(o=>items.get(o.id).slot==='soil'))return '这里已有菜地。';return ''}
+ if(a.slot==='roof'||a.slot==='roofDecor'){return ''}
+ if(list.some(o=>items.get(o.id).slot===a.slot))return '这个位置已有同类素材。';
+ if(a.slot==='soil'&&list.some(o=>['floor','decor'].includes(items.get(o.id).slot)))return '这里已有地板或摆设。';
+ if(a.slot==='decor'&&list.some(o=>items.get(o.id).slot==='crop'))return '这里有作物。';
  return '';
 }
-if(a.slot==='house'||a.slot==='store'){
- if(Math.abs(x)>=(a.slot==='store'?bounds-2:bounds)||Math.abs(z)>=(a.slot==='store'?bounds-1:bounds))return '整座小屋需要靠内侧预留空间。';
- if(state.objects.some(o=>o.l===l&&Math.abs(o.x-x)<=(a.slot==='store'?3:1)&&Math.abs(o.z-z)<=(a.slot==='store'?2:1)))return '此建筑需要周围空位。';
+function place(x,z,r=rotation){
+ const a=items.get(selected),error=canPlace(a,x,z,r);if(error){notice(error);return false}
+ record();const l=['crop','soil'].includes(a.slot)?0:level;
+ const prior=isEdge(a)?edgeOccupant(a,x,z,r):['floor','roof','roofDecor'].includes(a.slot)?state.objects.find(o=>sameCell(o,x,z,l)&&items.get(o.id).slot===a.slot):null;
+ if(prior)state.objects=state.objects.filter(o=>o!==prior);
+ state.objects.push(obj(a.id,x,z,{c:paint??a.col,r,l}));refresh();persist();notice((prior?'已替换 ':'已放置 ')+a.name+' · '+(l+1)+' 层');return true
 }
-if(houseNearby(x,z,l)&&!(roofHidden&&a.slot==='decor'&&state.objects.some(o=>items.get(o.id)?.slot==='store'&&o.l===l&&Math.abs(o.x-x)<=2&&Math.abs(o.z-z)<=1)))return '这里有一幢小屋。若要放置室内摆设，请先隐藏屋顶。';
-if(a.slot==='wall'){if(list.some(o=>items.get(o.id).slot==='wall'&&Math.abs(o.r-rotation)<.01))return '这一侧已有墙或围栏。';}
-else if(list.some(o=>items.get(o.id).slot===a.slot))return '这个位置已有同类素材。';
-if((a.slot==='soil'||a.slot==='floor')&&list.some(o=>['soil','floor'].includes(items.get(o.id).slot)))return '这里已有地板或菜地。';
-if(a.slot==='decor'&&list.some(o=>items.get(o.id).slot==='crop'))return '这里有作物。';
-if(a.slot==='soil'&&list.some(o=>items.get(o.id).slot==='decor'))return '这里有摆设。';
-return ''}
-function place(x,z){const a=items.get(selected),error=canPlace(a,x,z);if(error){notice(error);return}record();state.objects.push(obj(a.id,x,z,{c:paint??a.col,r:rotation,l:['crop','soil'].includes(a.slot)?0:level}));refresh();persist();notice('已放置 '+a.name)}
 function cropAt(x,z,hit){let o=state.objects.find(o=>o.uid===hit&&items.get(o.id).slot==='crop');return o||state.objects.find(o=>sameCell(o,x,z,0)&&items.get(o.id).slot==='crop')}
 function water(x,z,hit){let o=cropAt(x,z,hit);if(!o){notice('这里没有作物。');return}if(o.stage>=CROPS[o.id][0]){notice(items.get(o.id).name+' 已成熟，可直接收获！');return}if(o.watered||state.weather===3){notice('今天已经有足够水分。');return}record();o.watered=true;refresh();persist();notice('已浇水 · 明天会继续生长。')}
 function harvest(x,z,hit){let o=cropAt(x,z,hit);if(!o){notice('这里没有作物。');return}if(o.stage<CROPS[o.id][0]){notice('还没成熟：'+o.stage+' / '+CROPS[o.id][0]+' 天。');return}record();state.objects=state.objects.filter(t=>t!==o);state.harvest+=3;state.inventory[o.id]=(state.inventory[o.id]||0)+3;refresh();persist();notice('收获了 3 份'+items.get(o.id).name+'，菜地可以重新播种。')}
 function remove(x,z,hit){let o=state.objects.find(o=>o.uid===hit),list=state.objects.filter(o=>sameCell(o,x,z,level));o=o||list[list.length-1];if(!o){notice('这里没有可拆除的素材。');return}record();let isSoil=items.get(o.id).slot==='soil';state.objects=state.objects.filter(t=>t!==o&&!(isSoil&&sameCell(t,o.x,o.z,o.l)&&items.get(t.id).slot==='crop'));refresh();persist();notice('已拆除 '+items.get(o.id).name+'，可以撤销。')}
 function nextDay(){record();let n=0,ripe=0;const oldSeason=seasonOf(state.day),rain=state.weather===3;for(let o of state.objects){if(items.get(o.id).slot==='crop'){if((o.watered||rain)&&o.stage<CROPS[o.id][0]){const bonus=oldSeason===1&&['tomato','corn','sunflower'].includes(o.id)?2:1;o.stage=Math.min(CROPS[o.id][0],o.stage+bonus);n++;if(o.stage===CROPS[o.id][0])ripe++}o.watered=false}}state.day++;state.pet.hunger=Math.max(0,state.pet.hunger-12);state.pet.joy=Math.max(0,state.pet.joy-8);state.weather=worldWeather(current,state.day);applyWeather(state.weather,false);refresh();persist();notice('新一天 · '+SEASONS[seasonOf(state.day)]+' · '+n+' 株生长'+(ripe?'，'+ripe+' 株成熟':'')+(state.weather===3?' · 雨天自动浇水':' · 记得浇水和喂宠物'))}
 let azimuth=.74,elevation=.63,zoom=1,center=new THREE.Vector3(0,.35,0),dirty=true;
-function resize(){const w=Math.max(1,viewport.clientWidth),h=Math.max(1,viewport.clientHeight),aspect=w/h;renderer.setSize(w,h,false);let span=current==='fineLake'?15.5:current==='harbor'?19.5:22; if(aspect<1)span=span/aspect;const hh=span/2/zoom;camera.left=-hh*aspect;camera.right=hh*aspect;camera.top=hh;camera.bottom=-hh;camera.updateProjectionMatrix();cameraUpdate()}
+function resize(){const w=Math.max(1,viewport.clientWidth),h=Math.max(1,viewport.clientHeight),aspect=w/h;renderer.setSize(w,h,false);let span=current==='builderLake'?12.2:current==='fineLake'?15.5:current==='harbor'?19.5:22; if(aspect<1)span=span/aspect;const hh=span/2/zoom;camera.left=-hh*aspect;camera.right=hh*aspect;camera.top=hh;camera.bottom=-hh;camera.updateProjectionMatrix();cameraUpdate();environment.resize()}
 function cameraUpdate(){const radius=36;camera.position.set(center.x+Math.sin(azimuth)*Math.cos(elevation)*radius,center.y+Math.sin(elevation)*radius,center.z+Math.cos(azimuth)*Math.cos(elevation)*radius);camera.lookAt(center);camera.updateMatrixWorld();dirty=true}
-function resetCamera(){azimuth=current==='fineLake'?.40:current==='harbor'?.57:.76;elevation=current==='fineLake'?.41:current==='harbor'?.48:.66;zoom=current==='fineLake'?1.18:current==='harbor'?1.24:1;center.set(current==='harbor'?-.7:0,current==='fineLake'?1.15:current==='harbor'?.75:.35,0);resize()}
+function resetCamera(){azimuth=current==='builderLake'?.18:current==='fineLake'?.40:current==='harbor'?.57:.76;elevation=current==='builderLake'?.115:current==='fineLake'?.41:current==='harbor'?.48:.66;zoom=current==='builderLake'?1.25:current==='fineLake'?1.18:current==='harbor'?1.24:1;center.set(current==='harbor'?-.7:0,current==='builderLake'?2.0:current==='fineLake'?1.15:current==='harbor'?.75:.35,0);resize()}
 function changeZoom(f){zoom=Math.max(.65,Math.min(3.0,zoom*f));resize()}
 function turn(a){azimuth+=a;cameraUpdate()}
 const ray=new THREE.Raycaster(),pointer=new THREE.Vector2(),plane=new THREE.Plane(new THREE.Vector3(0,1,0),0),pos=new THREE.Vector3();
 function pointAt(e,forBuild=false){const rect=canvas.getBoundingClientRect();pointer.set((e.clientX-rect.left)/rect.width*2-1,-((e.clientY-rect.top)/rect.height)*2+1);ray.setFromCamera(pointer,camera);plane.constant=-(forBuild&& !['soil','crop'].includes(items.get(selected).slot)?level*floorHeight:0);
 if(!ray.ray.intersectPlane(plane,pos))return null;
-let x=Math.round(pos.x),z=Math.round(pos.z);let hit=null;if(!forBuild){const found=ray.intersectObjects(buildRoot.children,true)[0];if(found){hit=found.object.userData.uid;const o=state.objects.find(o=>o.uid===hit);if(o){x=o.x;z=o.z;}}}
-return {x,z,hit}}
-function hover(e){dirty=true;ghostRoot.visible=false;if(mode==='view'){cursor.visible=false;ghostRoot.visible=false;return}const p=pointAt(e,mode==='build');if(!p||Math.abs(p.x)>bounds||Math.abs(p.z)>bounds){cursor.visible=false;return}cursor.visible=true;cursor.position.set(p.x,(mode==='build'&&!['soil','crop'].includes(items.get(selected).slot)?level*floorHeight:0)+.025,p.z);const bad=mode==='build'&&canPlace(items.get(selected),p.x,p.z);cursor.material.color.setHex(mode==='delete'||bad?0xe98e83:mode==='water'?0x76c7ec:mode==='harvest'?0xf2cc79:0x9bdbb3);
-if(mode==='build'&&!bad){const a=items.get(selected),key=selected+'-'+(paint??a.col);if(key!==ghostKey){clear(ghostRoot);const preview=group();a.make(preview,paint??a.col,{stage:0,watered:false});preview.traverse(m=>{if(m.isLight)m.visible=false;if(m.isMesh){m.material=m.material.clone();m.material.transparent=true;m.material.opacity=.45;m.material.depthWrite=false;m.castShadow=false;m.receiveShadow=false;}});ghostRoot.add(preview);ghostKey=key;}ghostRoot.position.set(p.x,(a.slot==='soil'||a.slot==='crop'?0:level*floorHeight)+.025,p.z);ghostRoot.rotation.y=rotation;ghostRoot.visible=true;}
+let x=Math.round(pos.x),z=Math.round(pos.z),r=rotation;let hit=null;if(forBuild&&autoEdge&&isEdge(items.get(selected))){const dx=pos.x-x,dz=pos.z-z;r=Math.abs(dx)>Math.abs(dz)?(dx>0?Math.PI/2:3*Math.PI/2):(dz>=0?0:Math.PI)}if(!forBuild){const found=ray.intersectObjects(buildRoot.children.filter(o=>o.visible),true).find(v=>v.object.visible);if(found){hit=found.object.userData.uid;const o=state.objects.find(o=>o.uid===hit);if(o){x=o.x;z=o.z;}}}
+return {x,z,hit,r}}
+function hover(e){dirty=true;ghostRoot.visible=false;if(mode==='view'){cursor.visible=false;ghostRoot.visible=false;return}const p=pointAt(e,mode==='build');if(!p||Math.abs(p.x)>bounds||Math.abs(p.z)>bounds){cursor.visible=false;return}cursor.visible=true;cursor.position.set(p.x,(mode==='build'&&!['soil','crop'].includes(items.get(selected).slot)?level*floorHeight:0)+.025,p.z);const bad=mode==='build'&&canPlace(items.get(selected),p.x,p.z,p.r);if(mode==='build'&&isEdge(items.get(selected))){cursor.position.x+=Math.sin(p.r)*.5;cursor.position.z+=Math.cos(p.r)*.5;cursor.rotation.y=p.r;cursor.scale.set(.92,.045,.12)}else{cursor.rotation.y=0;cursor.scale.set(.94,.045,.94)}cursor.material.color.setHex(mode==='delete'||bad?0xe98e83:mode==='water'?0x76c7ec:mode==='harvest'?0xf2cc79:0x9bdbb3);
+if(mode==='build'&&!bad){const a=items.get(selected),key=selected+'-'+(paint??a.col);if(key!==ghostKey){clear(ghostRoot);const preview=group();a.make(preview,paint??a.col,{stage:0,watered:false});preview.traverse(m=>{if(m.isLight)m.visible=false;if(m.isMesh){m.material=m.material.clone();m.material.transparent=true;m.material.opacity=.45;m.material.depthWrite=false;m.castShadow=false;m.receiveShadow=false;}});ghostRoot.add(preview);ghostKey=key;}ghostRoot.position.set(p.x,(a.slot==='soil'||a.slot==='crop'?0:level*floorHeight)+.025,p.z);ghostRoot.rotation.y=p.r;ghostRoot.visible=true;}
 }
 const pointers=new Map();let moved=false,hadMulti=false,pinch=0;
 canvas.addEventListener('contextmenu',e=>e.preventDefault());
 canvas.addEventListener('pointerdown',e=>{canvas.setPointerCapture(e.pointerId);pointers.set(e.pointerId,{x:e.clientX,y:e.clientY,lastX:e.clientX,lastY:e.clientY,shift:e.shiftKey,button:e.button});if(pointers.size===1){moved=false;hadMulti=false;pinch=0;}else{hadMulti=true;cursor.visible=false}});
 canvas.addEventListener('pointermove',e=>{const p=pointers.get(e.pointerId);if(!p){hover(e);return}const dx=e.clientX-p.lastX,dy=e.clientY-p.lastY;p.lastX=e.clientX;p.lastY=e.clientY;if(pointers.size>=2){hadMulti=true;const a=[...pointers.values()];let d=Math.hypot(a[0].lastX-a[1].lastX,a[0].lastY-a[1].lastY);if(pinch>0&&d>0)changeZoom(d/pinch);pinch=d;cursor.visible=false;return}
 if(Math.hypot(e.clientX-p.x,e.clientY-p.y)>7)moved=true;if(moved){cursor.visible=false;ghostRoot.visible=false;if(p.shift||p.button===2){let units=(camera.top-camera.bottom)/Math.max(1,viewport.clientHeight);let right=new THREE.Vector3(Math.cos(azimuth),0,-Math.sin(azimuth));let front=new THREE.Vector3(Math.sin(azimuth),0,Math.cos(azimuth));center.addScaledVector(right,-dx*units).addScaledVector(front,-dy*units/Math.max(.4,Math.sin(elevation)));center.x=THREE.MathUtils.clamp(center.x,-8,8);center.z=THREE.MathUtils.clamp(center.z,-8,8);}else{azimuth-=dx*.009;elevation=THREE.MathUtils.clamp(elevation+dy*.004,.24,1.30)}cameraUpdate()}else if(e.pointerType==='mouse')hover(e)});
-function finishPointer(e,cancel=false){let p=pointers.get(e.pointerId);if(!p)return;pointers.delete(e.pointerId);if(cancel||hadMulti||moved||p.button!==0||mode==='view')return;const t=pointAt(e,mode==='build');if(!t)return;if(mode==='build')place(t.x,t.z);else if(mode==='water')water(t.x,t.z,t.hit);else if(mode==='harvest')harvest(t.x,t.z,t.hit);else if(mode==='delete')remove(t.x,t.z,t.hit);hover(e)}
+function finishPointer(e,cancel=false){let p=pointers.get(e.pointerId);if(!p)return;pointers.delete(e.pointerId);if(cancel||hadMulti||moved||p.button!==0||mode==='view')return;const t=pointAt(e,mode==='build');if(!t)return;if(mode==='build')place(t.x,t.z,t.r);else if(mode==='water')water(t.x,t.z,t.hit);else if(mode==='harvest')harvest(t.x,t.z,t.hit);else if(mode==='delete')remove(t.x,t.z,t.hit);hover(e)}
 canvas.addEventListener('pointerup',e=>finishPointer(e));canvas.addEventListener('pointercancel',e=>finishPointer(e,true));canvas.addEventListener('pointerleave',()=>{if(!pointers.size){cursor.visible=false;ghostRoot.visible=false;dirty=true}});canvas.addEventListener('wheel',e=>{e.preventDefault();changeZoom(Math.exp(-e.deltaY*.0012))},{passive:false});
 const weatherNames=['晴天','黄昏','夜晚','雨天','雪天','阴天'];const weatherIcons=['☀','◐','☾','☂','❄','☁'];const skyColors=['radial-gradient(ellipse at 45% 19%,#fff6d5,#a9d5e3 58%,#779dae)','radial-gradient(ellipse at 78% 58%,#ffe8af 0%,#ffc29e 24%,#da94aa 47%,#6277b1 100%)','linear-gradient(0deg,#273e59,#284265 63%,#15304f)','linear-gradient(0deg,#4e6d82,#83a8b8 70%,#7292a8)','linear-gradient(0deg,#b0c5d2,#e3edf2 60%,#c2d5e1)','linear-gradient(0deg,#92aab0,#cbd9dc 65%,#a7bac5)'];
-function applyWeather(i,show=true){dirty=true;weatherIndex=i;night=i===2;ambient.intensity=[2.3,1.8,.75,1.45,2,1.8][i];sun.intensity=[3.2,2.0,.34,.65,.95,1.12][i];sun.color.setHex([0xffe6bd,0xffb88d,0xb6c9ff,0xb6d9e0,0xe4f0ff,0xdbe6e7][i]);fill.intensity=[.8,1.1,1.35,.7,1.1,.75][i];renderer.toneMappingExposure=[1.2,1.06,.83,1,1.13,1.04][i];roadMat.roughness=i===3?.11:.29;viewport.style.background=skyColors[i];$('sun-icon').textContent=weatherIcons[i];$('light').textContent=weatherIcons[i];$('weather').textContent=weatherNames[i];viewport.classList.toggle('raining',i===3);viewport.classList.toggle('snowing',i===4);if(show){record();state.weather=i;updateLifeUI();persist();notice('当前天气：'+weatherNames[i]+(i===3?' · 作物自动浇水':''))}}
+function applyWeather(i,show=true){dirty=true;weatherIndex=i;night=i===2;ambient.intensity=[2.3,1.8,.75,1.45,2,1.8][i];sun.intensity=[3.2,2.0,.34,.65,.95,1.12][i];sun.color.setHex([0xffe6bd,0xffb88d,0xb6c9ff,0xb6d9e0,0xe4f0ff,0xdbe6e7][i]);fill.intensity=[.8,1.1,1.35,.7,1.1,.75][i];renderer.toneMappingExposure=[1.2,1.06,.83,1,1.13,1.04][i];roadMat.roughness=i===3?.11:.29;viewport.style.background=current==='builderLake'&&i===0?'linear-gradient(180deg,#376da8 0%,#6da9cf 50%,#d0e8e6 100%)':skyColors[i];$('sun-icon').textContent=weatherIcons[i];$('light').textContent=weatherIcons[i];$('weather').textContent=weatherNames[i];viewport.classList.toggle('raining',i===3);viewport.classList.toggle('snowing',i===4);environment.setWeather(i);if(show){record();state.weather=i;updateLifeUI();persist();notice('当前天气：'+weatherNames[i]+(i===3?' · 作物自动浇水':''))}}
 function toggleLight(){applyWeather((weatherIndex+1)%6)}
 $('biome').onchange=e=>{switchBiome(e.target.value);notice('已来到 '+biomes[current].name+' · 此处拥有独立存档。')};
 $('roof-toggle').onclick=()=>{roofHidden=!roofHidden;refresh();$('roof-toggle').textContent=roofHidden?'▣':'▤';notice(roofHidden?'已隐藏商铺屋顶，可俯视室内摆设。':'屋顶已显示。')};
 $('next-day').onclick=nextDay;$('rotate').onclick=rotate;$('floor').onclick=()=>setLevel((level+1)%3);$('grid').onclick=()=>{dirty=true;showGrid=!showGrid;grid.visible=showGrid;$('grid').setAttribute('aria-pressed',showGrid);$('grid').style.opacity=showGrid?'1':'.55'};
-$('orbit-left').onclick=()=>turn(-Math.PI/8);$('orbit-right').onclick=()=>turn(Math.PI/8);$('zoom-in').onclick=()=>changeZoom(1.2);$('zoom-out').onclick=()=>changeZoom(1/1.2);$('home-camera').onclick=resetCamera;$('light').onclick=toggleLight;
+$('edge-snap').onclick=()=>{autoEdge=!autoEdge;updateEdgeButton();notice(autoEdge?'墙窗自动贴近点击的格边':'已锁定朝向，可使用旋转按钮')};$('front-camera').onclick=()=>{azimuth=0;elevation=.15;cameraUpdate();notice('正面街景 · 拖动可继续旋转')};$('orbit-left').onclick=()=>turn(-Math.PI/8);$('orbit-right').onclick=()=>turn(Math.PI/8);$('zoom-in').onclick=()=>changeZoom(1.2);$('zoom-out').onclick=()=>changeZoom(1/1.2);$('home-camera').onclick=resetCamera;$('light').onclick=toggleLight;
 document.querySelectorAll('#modes button').forEach(b=>b.onclick=()=>setMode(b.dataset.mode));$('undo').onclick=undo;$('redo').onclick=redo;$('save').onclick=()=>persist(true);$('help').onclick=()=>$('guide').showModal();$('close-guide').onclick=()=>$('guide').close();
-$('reset').onclick=()=>$('reset-dialog').showModal();$('cancel-reset').onclick=()=>$('reset-dialog').close();function resetWorld(demo){record();saved.worlds[current]=state=normalizeWorld(demo?starter(current):{day:1,harvest:0,objects:[]},current);applyWeather(state.weather,false);refresh();refreshPet();persist();$('reset-dialog').close();notice(demo?'恢复初始小镇，可撤销。':'空白场景准备就绪，可撤销。')}$('reset-empty').onclick=()=>resetWorld(false);$('reset-demo').onclick=()=>resetWorld(true);
+$('reset').onclick=()=>$('reset-dialog').showModal();$('cancel-reset').onclick=()=>$('reset-dialog').close();function resetWorld(demo){record();saved.worlds[current]=state=normalizeWorld(demo?modularDemo(current):{day:1,harvest:0,objects:[]},current);applyWeather(state.weather,false);refresh();refreshPet();persist();$('reset-dialog').close();notice(demo?'已放入逐块拼搭示例 · 每块都可单独拆除。':'空白场景准备就绪，可撤销。')}$('reset-empty').onclick=()=>resetWorld(false);$('reset-demo').onclick=()=>resetWorld(true);
 window.addEventListener('keydown',e=>{if(document.querySelector('dialog[open]')||['INPUT','SELECT','TEXTAREA'].includes(document.activeElement?.tagName))return;const k=e.key.toLowerCase();if(k==='r'){rotate();e.preventDefault()}else if(k==='z'&&e.shiftKey||k==='y'){redo();e.preventDefault()}else if(k==='z'){undo();e.preventDefault()}else if(['1','2','3'].includes(k)){setLevel(Number(k)-1)}else if(k==='escape')setMode('view');else if(k==='q')turn(-Math.PI/8);else if(k==='e')turn(Math.PI/8)});
 window.addEventListener('resize',resize);if(window.ResizeObserver)new ResizeObserver(resize).observe(viewport);
-switchBiome(biomes[saved.current]?saved.current:'fineLake');renderCatalog();setMode('view');
-let last=0;function animate(t){requestAnimationFrame(animate);if(t-last<(soft?220:33))return;last=t;dirty=false;animatePet(t);if(!soft)for(let a of decorAnim){a.m.position.x=a.x+Math.sin(t*.00045+a.phase)*.45;}renderer.render(scene,camera)}requestAnimationFrame(animate);
+switchBiome(biomes[saved.current]?saved.current:'builderLake');renderCatalog();updateEdgeButton();setMode('view');
+let last=0;function animate(t){requestAnimationFrame(animate);environment.animate(t);if(t-last<(soft?220:33))return;last=t;dirty=false;animatePet(t);if(!soft)for(let a of decorAnim){a.m.position.x=a.x+Math.sin(t*.00045+a.phase)*.45;}renderer.render(scene,camera)}requestAnimationFrame(animate);
 $('life').onclick=()=>$('life-dialog').showModal();$('close-life').onclick=()=>$('life-dialog').close();
 $('feed-pet').onclick=()=>carePet('feed');$('play-pet').onclick=()=>carePet('play');
 $('pet-kind').onchange=e=>{record();state.pet={...defaultPet(),kind:e.target.value,name:PETS[e.target.value].name};refreshPet();updateLifeUI();persist();notice('新的家庭伙伴来到小筑。')};
@@ -436,5 +502,5 @@ $('weather-select').onchange=e=>applyWeather(Number(e.target.value));
 $('season-select').onchange=e=>{record();const year=Math.floor((state.day-1)/28);state.day=year*28+Number(e.target.value)*7+((state.day-1)%7)+1;state.weather=worldWeather(current,state.day);applyWeather(state.weather,false);refresh();persist();notice('已切换'+SEASONS[seasonOf(state.day)])};
 $('export-save').onclick=exportSave;$('import-save').onclick=()=>$('import-file').click();$('import-file').onchange=e=>importSave(e.target.files[0]);
 window.addEventListener('pagehide',()=>persist());document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')persist()});
-window.SunlitGarden={assets:A.length,getSnapshot:()=>JSON.parse(snap()),getBiome:()=>current,version:'3.1-music',renderer:soft?'software-3d':'WebGL',get controls(){return {mode,selected,level,rotation,zoom}}};
+window.SunlitGarden={assets:A.filter(a=>!a.legacyOnly).length,getSnapshot:()=>JSON.parse(snap()),getBiome:()=>current,version:'3.2-modular',renderer:soft?'software-3d':'WebGL',get controls(){return {mode,selected,level,rotation,zoom}}};
 })();

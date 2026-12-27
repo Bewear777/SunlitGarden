@@ -1,22 +1,22 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#e6f4ea">
-<title>晴日小筑 · 3.1 四季田园</title>
-<link rel="stylesheet" href="style.css?v=31">
+<title>晴日小筑 · 3.2 自由建造</title>
+<link rel="stylesheet" href="style.css?v=32">
 </head>
 <body>
 <div id="app">
   <header class="top">
-    <div class="brand"><div class="emblem">⌂</div><div><h1>晴日小筑</h1><p>四季田园 · 3.1</p></div></div>
-    <div class="location"><label for="biome">我的小天地</label><select id="biome" aria-label="切换场景"><option value="fineLake">湖畔茶邮局</option><option value="harbor">海风街角</option><option value="meadow">微风原野</option><option value="coast">蓝湾海岸</option><option value="autumn">金色山谷</option><option value="alpine">雪峰花径</option></select></div>
+    <div class="brand"><div class="emblem">⌂</div><div><h1>晴日小筑</h1><p>自由建造 · 3.2</p></div></div>
+    <div class="location"><label for="biome">我的小天地</label><select id="biome" aria-label="切换场景"><option value="builderLake">湖畔新地块</option><option value="fineLake">湖畔茶邮局</option><option value="harbor">海风街角</option><option value="meadow">微风原野</option><option value="coast">蓝湾海岸</option><option value="autumn">金色山谷</option><option value="alpine">雪峰花径</option></select></div>
     <div class="day-pill"><span id="sun-icon">☀</span><div><b id="day">第 1 天</b><small><span id="season">春季 1/7</span> · <span id="weather">晴天</span></small></div></div>
     <button id="next-day" class="button gold" title="推进一天，已浇水的作物会生长">下一天 <span>☀</span></button>
     <button id="life" class="button switch-mode" title="宠物、天气、四季与存档">田园生活</button><button id="help" class="button round" aria-label="游戏玩法">?</button>
   </header>
   <main>
-    <div class="viewport" id="viewport" aria-label="3D 建造场景"><canvas id="world"></canvas>
+    <div class="viewport" id="viewport" aria-label="3D 建造场景"><canvas id="world"></canvas><canvas id="weather-fx" aria-hidden="true"></canvas>
       <div class="tabs rail" role="tablist" id="tabs"></div><div class="scene-label"><b id="scene-title">微风原野</b><span id="scene-desc">风穿过草地，房子在这里慢慢长出来。</span></div>
-      <div class="view-tools" aria-label="视角操作"><button id="orbit-left" title="向左旋转视角">↶</button><button id="orbit-right" title="向右旋转视角">↷</button><button id="zoom-in" title="放大">＋</button><button id="zoom-out" title="缩小">−</button><button id="home-camera" title="重置视角">⌂</button><button id="light" title="切换晴、晚、夜、雨、雪、阴">☀</button><button id="roof-toggle" title="隐藏屋顶查看室内">▤</button>
+      <div class="view-tools" aria-label="视角操作"><button id="orbit-left" title="向左旋转视角">↶</button><button id="orbit-right" title="向右旋转视角">↷</button><button id="zoom-in" title="放大">＋</button><button id="zoom-out" title="缩小">−</button><button id="home-camera" title="重置视角">⌂</button><button id="light" title="切换晴、晚、夜、雨、雪、阴">☀</button><button id="front-camera" title="正面街景视角" aria-label="正面街景">▣</button><button id="roof-toggle" title="隐藏屋顶查看室内">▤</button>
         <button id="music-toggle" type="button" aria-label="开启配乐" aria-pressed="false" title="开启配乐">
           <svg width="22" height="22" aria-hidden="true" viewBox="0 0 24 24" fill="currentColor">
             <path d="M8 5L21 2V17H19V7L10 9V19H8Z"/><ellipse cx="6" cy="19" rx="4" ry="3"/><ellipse cx="17" cy="17" rx="4" ry="3"/>
@@ -26,22 +26,22 @@
       </div>
       <span class="song-toast" id="song-toast" aria-hidden="true" hidden></span>
       <div class="stats"><div><b id="build-count">0</b><span>装饰与建筑</span></div><div><b id="crop-count">0</b><span>作物</span></div><div><b id="harvest-count">0</b><span>收获</span></div></div>
-      <div class="save-badge"><span id="save-status">准备存档</span></div><div class="context" id="context" role="status">请选择素材，然后点击地面放置。</div>
+      <div class="save-badge"><span id="save-status">准备存档</span></div><div class="context" id="context" role="status">先选基础楼板，再点格子；墙和门窗自动贴近格边。</div>
       <div class="load-error" id="load-error" hidden>当前浏览器无法启动 3D。请使用支持 WebGL 的 Safari、Chrome 或 Edge。</div>
     </div>
     <aside class="panel">
       <div class="panel-head"><div><h2 id="catalog-title">店铺</h2><p id="catalog-count">自由建造，不限素材</p></div><span class="leaf">❧</span></div>
       <div id="catalog" class="catalog" aria-label="素材目录"></div>
       <div class="selected"><div class="selected-top"><b id="selected-name">原木墙</b><span id="selected-desc">选择你想放置的素材</span></div><div id="swatches" class="swatches" aria-label="配色"></div></div>
-      <div class="edit-row"><button id="rotate" class="button">↻ 旋转 <b id="angle">0°</b></button><button id="floor" class="button">层 <b id="level">1</b></button><button id="grid" class="button" aria-pressed="true">▦ 网格</button></div>
+      <div class="edit-row"><button id="rotate" class="button">↻ 旋转 <b id="angle">0°</b></button><button id="floor" class="button">层 <b id="level">1</b></button><button id="edge-snap" class="button" aria-pressed="true" title="自动选择最近的墙边，旋转按钮可锁定方向">自动贴边</button><button id="grid" class="button" aria-pressed="true">▦ 网格</button></div>
       <div id="modes" class="modes"><button data-mode="build" class="active">建造</button><button data-mode="water">浇水</button><button data-mode="harvest">收获</button><button data-mode="delete">拆除</button><button data-mode="view">观景</button></div>
       <div class="actions"><button id="undo" class="button">↶ 撤销</button><button id="redo" class="button">↷ 重做</button><button id="save" class="button">保存</button><button id="reset" class="button subtle">重建</button></div>
       <footer>拖动场景旋转 · 滚轮/双指缩放<br>R 旋转素材 · Z 撤销 · 1/2/3 楼层</footer>
     </aside>
   </main>
 </div>
-<dialog id="guide"><div class="dialog-inner"><div class="emblem">⌂</div><h2>欢迎来到晴日小筑</h2><p>没有任务倒计时，也没有花费限制。你可以随心设计自己的田园。</p><div class="guide-grid"><div><b>01 · 自由搭建</b><p>选墙、窗、门、地板、屋顶，点场景放置；海滨商店与街道是完整立体场景。楼层按钮可以搭建多层，墙和地板可以同格叠放。</p></div><div><b>02 · 种植</b><p>先铺菜地，再选择作物种子。切换浇水模式，点击作物。点击下一天推进成长，成熟后用收获模式采摘，收获可以喂宠物。雨天自动浇水，夏季部分作物生长更快。</p></div><div><b>03 · 观察</b><p>拖动调整角度，滚轮或双指缩放。选观景模式避免误放。右侧图标可切换晴天、黄昏、夜、雨、雪、阴，并可隐藏店铺屋顶。首次操作后播放音乐，点右侧音符可静音，在「田园生活」中可调节音量。</p></div><div><b>04 · 留下作品</b><p>每次修改后自动存入本机浏览器，场景、农场、季节天气、宠物均保存。通过田园生活导出或导入备份。每季七天，退出时游戏时间暂停。重建只影响当前场景。</p></div></div><button id="close-guide" class="button gold">开始我的小天地</button></div></dialog>
-<dialog id="reset-dialog"><div class="dialog-inner"><h2>重新布置这片天地？</h2><p>仅影响当前场景。你可选择空白土地，或恢复它的初始布局。</p><div class="reset-buttons"><button id="reset-empty" class="button">清空场景</button><button id="reset-demo" class="button gold">恢复示范</button><button id="cancel-reset" class="button">取消</button></div></div></dialog>
+<dialog id="guide"><div class="dialog-inner"><div class="emblem">⌂</div><h2>欢迎来到晴日小筑</h2><p>没有任务倒计时，也没有花费限制。你可以随心设计自己的田园。</p><div class="guide-grid"><div><b>01 · 自由搭建</b><p>从湖畔新地块开始，先铺地基或楼板，再选墙、门窗点格子边缘。门窗会替换该边墙段，不是贴在实心墙上。切换楼层后继续向上建；相邻左右坡屋顶拼成屋脊，细节可单独布置，撤销重做。</p></div><div><b>02 · 种植</b><p>先铺菜地，再选择作物种子。切换浇水模式，点击作物。点击下一天推进成长，成熟后用收获模式采摘，收获可以喂宠物。雨天自动浇水，夏季部分作物生长更快。</p></div><div><b>03 · 观察</b><p>拖动调整角度，滚轮或双指缩放。选观景模式避免误放。右侧图标可切换晴天、黄昏、夜、雨、雪、阴，并可隐藏店铺屋顶。首次操作后播放音乐，点右侧音符可静音，在「田园生活」中可调节音量。</p></div><div><b>04 · 留下作品</b><p>每次修改后自动存入本机浏览器，场景、农场、季节天气、宠物均保存。通过田园生活导出或导入备份。每季七天，退出时游戏时间暂停。重建只影响当前场景。</p></div></div><button id="close-guide" class="button gold">开始我的小天地</button></div></dialog>
+<dialog id="reset-dialog"><div class="dialog-inner"><h2>重新布置这片天地？</h2><p>仅影响当前场景。你可选择空白土地，或加载一个完全由独立部件构成的小屋示例。每一段都能单独拆除。</p><div class="reset-buttons"><button id="reset-empty" class="button">清空场景</button><button id="reset-demo" class="button gold">逐块拼搭示例</button><button id="cancel-reset" class="button">取消</button></div></div></dialog>
 <dialog id="life-dialog"><div class="dialog-inner life-inner"><div class="life-title"><h2>田园生活</h2><button id="close-life" class="button" aria-label="关闭田园生活">关闭</button></div>
 <section class="life-card"><h3>我的宠物 <span id="pet-label"></span></h3><div class="life-selects"><label>伙伴 <select id="pet-kind"><option value="cat">橘猫</option><option value="dog">柴犬</option><option value="rabbit">白兔</option><option value="chicken">小母鸡</option></select></label><label>名字 <input id="pet-name" maxlength="16" aria-label="宠物名字"></label></div><div class="pet-meters"><label>饱腹 <progress id="pet-hunger" max="100"></progress></label><label>快乐 <progress id="pet-joy" max="100"></progress></label><label>亲密度 <b id="pet-bond">0</b> / 100</label></div><div class="life-buttons"><button id="feed-pet" class="button gold">喂食</button><button id="play-pet" class="button">陪伴玩耍</button></div><p>宠物会在院子里散步。没收获也可以用免费宠物粮，不会因为离线生病。</p></section>
 <section class="life-card"><h3>四季与天气</h3><div class="life-selects"><label>季节 <select id="season-select"><option value="0">春季</option><option value="1">夏季</option><option value="2">秋季</option><option value="3">冬季</option></select></label><label>天气 <select id="weather-select"><option value="0">晴天</option><option value="1">黄昏</option><option value="2">夜晚</option><option value="3">雨天</option><option value="4">雪天</option><option value="5">阴天</option></select></label></div>
@@ -54,5 +54,5 @@
 </div>
 <p>每 7 天进入下个季节，推进时自动变化天气。夏季番茄、玉米、向日葵每次浇水多长一天；雨天自动浇水。</p><h3>收获仓库</h3><p id="harvest-bag">暂无收获</p></section>
 <section class="life-card"><h3>本地存档</h3><p>每次操作自动保存。关闭页面不会推进天数。同设备、同浏览器、同地址才能自动恢复；跨设备使用 JSON 备份。</p><div class="life-buttons"><button id="export-save" class="button">导出存档</button><button id="import-save" class="button">导入存档</button><input id="import-file" type="file" accept=".json,application/json" hidden></div></section><a class="button mode-link" href="street/">像素街景（独立存档）</a> <a class="button mode-link" href="classic/">经典 3D</a></div></dialog>
-<script src="three.min.js"></script><script src="fine-model.js"></script><script src="music.js?v=31"></script><script src="game.js?v=31"></script>
+<script src="three.min.js"></script><script src="fine-model.js"></script><script src="materials.js?v=32"></script><script src="builder.js?v=32"></script><script src="environment.js?v=32"></script><script src="music.js?v=31"></script><script src="game.js?v=32"></script>
 </body></html>

@@ -286,7 +286,7 @@ function normalizePet(p){p=p&&Object.hasOwn(PETS,p.kind)?p:defaultPet();if(typeo
 const allPets=()=>[state.pet,...state.otherPets];
 function seasonOf(day){return Math.floor((day-1)/SEASON_DAYS)%4}
 function worldWeather(key,day){if(day===1)return key==='harbor'?1:0;let r=seed(day*397+Object.keys(biomes).indexOf(key)*827)(),s=seasonOf(day);return s===3?(r<.6?4:5):r<.27?3:r<.46?5:r<.63?1:0}
-function normalizeWorld(w,key){w.background=themes.includes(w.background)?w.background:defaultBackground(key);w.title=String(w.title||defaultPlotTitle(key)).slice(0,24);if(!Number.isFinite(w.shoreZ))w.shoreZ=isExample(key)?4.05:w.objects.length?safeShore(w):7.8;w.day=Math.max(1,Math.floor(w.day||1));w.harvest=Math.max(0,Number(w.harvest)||0);w.inventory=w.inventory||{};w.pet=normalizePet(w.pet);const known=new Set([w.pet.id]);w.otherPets=Array.isArray(w.otherPets)?w.otherPets.filter(p=>p&&Object.hasOwn(PETS,p.kind)).slice(0,5).map(normalizePet).filter(p=>{if(known.has(p.id))p.id='p'+(++nextPetId);known.add(p.id);return true}):[];if(!Number.isInteger(w.weather)||w.weather<0||w.weather>5)w.weather=worldWeather(w.background,w.day);return w}
+function normalizeWorld(w,key){w.background=themes.includes(w.background)?w.background:defaultBackground(key);w.title=String(w.title||defaultPlotTitle(key)).slice(0,24);if(!Number.isFinite(w.shoreZ))w.shoreZ=isExample(key)?4.05:w.objects.length?safeShore(w):7.8;w.day=Math.max(1,Math.floor(w.day||1));w.harvest=Math.max(0,Number(w.harvest)||0);w.inventory=w.inventory||{};w.pet=normalizePet(w.pet);const known=new Set([w.pet.id]);w.otherPets=Array.isArray(w.otherPets)?w.otherPets.filter(p=>p&&Object.hasOwn(PETS,p.kind)).map(normalizePet).filter(p=>{if(known.has(p.id))p.id='p'+(++nextPetId);known.add(p.id);return true}):[];if(!Number.isInteger(w.weather)||w.weather<0||w.weather>5)w.weather=worldWeather(w.background,w.day);return w}
 function validArt(a){return !a||(typeof a.data==='string'&&a.data.length<=130000&&/^data:image\/(webp|png|jpeg);base64,[A-Za-z0-9+/=]+$/.test(a.data)&&[a.w,a.h,a.x,a.y].every(Number.isFinite)&&a.w>=.15&&a.w<=1.2&&a.h>=.15&&a.h<=1.4&&Math.abs(a.x)<=.6&&a.y>=.15&&a.y<=1.5)}
 function validSave(v){if(!v||![1,2].includes(v.version)||!v.worlds||Array.isArray(v.worlds)||!Object.keys(v.worlds).length)return false;return Object.entries(v.worlds).every(([key,w])=>validPlotKey(key)&&w&&Array.isArray(w.objects)&&w.objects.length<=4000&&w.objects.every(o=>o&&items.has(o.id)&&typeof o.uid==='string'&&[o.x,o.z,o.r,o.l,o.c].every(Number.isFinite)&&Math.abs(o.x)<=bounds&&Math.abs(o.z)<=bounds&&o.l>=0&&o.l<=2&&validArt(o.art)))}
 let saved={version:2,current,worlds:{}};try{const v=JSON.parse(localStorage.getItem(SAVE_KEY)||'null');if(validSave(v))saved=v;}catch{}
@@ -395,17 +395,27 @@ function clearPetTask(){
  if(petTask){const actor=petActors.get(petTask.id);if(actor){actor.path=[];const p=actor.rig.root.position;actor.pet.x=p.x;actor.pet.z=p.z;actor.pet.angle=actor.rig.root.rotation.y;}petPropRoot.remove(petTask.prop.root);disposePetUnique(petTask.prop.root);petTask=null;}
  dirty=true;
 }
+function addPetActor(pet,i=0){
+ const target=pet.x!==null&&pet.z!==null&&petCellAllowed(pet.x,pet.z,pet)?{x:pet.x,z:pet.z}:nearestPetCell(i%2?2.6:-2.8,Math.min(5,2+Math.floor(i/2)*.75),pet);
+ if(!target)return false;
+ const rig=animalKit.make(pet.kind);pet.x=target.x;pet.z=target.z;rig.root.position.set(target.x,.015,target.z);rig.root.rotation.y=pet.angle;
+ rig.root.userData.petId=pet.id;rig.root.traverse(m=>{m.userData.petId=pet.id});petRoot.add(rig.root);
+ petActors.set(pet.id,{pet,rig,path:[],pauseUntil:performance.now()+2000+i*760,stay:!!pet.parked});return true;
+}
 function refreshPet(){
  clearPetTask();
  for(const actor of petActors.values()){petRoot.remove(actor.rig.root);disposePetUnique(actor.rig.root)}petActors.clear();
- allPets().forEach((pet,i)=>{
-  const rig=animalKit.make(pet.kind);
-  const p=pet.x!==null&&pet.z!==null&&petCellAllowed(pet.x,pet.z,pet)?{x:pet.x,z:pet.z}:nearestPetCell(i%2?2.6:-2.8,2+Math.floor(i/2)*.75,pet);
-  if(!p)return;pet.x=p.x;pet.z=p.z;rig.root.position.set(p.x,.015,p.z);rig.root.rotation.y=pet.angle;
-  rig.root.userData.petId=pet.id;rig.root.traverse(m=>{m.userData.petId=pet.id});petRoot.add(rig.root);
-  petActors.set(pet.id,{pet,rig,path:[],pauseUntil:performance.now()+2000+i*760,stay:!!pet.parked});
- });
+ allPets().forEach((pet,i)=>addPetActor(pet,i));
  petTick=0;renderPetUI();dirty=true;
+}
+function adoptPet(kind){
+ if(!Object.hasOwn(PETS,kind))return;
+ clearPetTask();record();const pet=defaultPet(kind),base=pet.name,used=new Set(allPets().map(p=>p.name));let n=2;
+ while(used.has(pet.name))pet.name=base+' '+n++;
+ state.otherPets.push(state.pet);state.pet=pet;
+ // Add only the new pet; existing animals stay in their current locations.
+ const visible=addPetActor(pet,allPets().length-1);updateLifeUI();persist();dirty=true;
+ notice(visible?'欢迎新伙伴 '+pet.name+' · 共 '+allPets().length+' 只':'已领养 '+pet.name+'，当前地块太拥挤；腾出空地后即可出现');
 }
 function selectPet(id){
  if(state.pet.id===id)return;
@@ -420,10 +430,10 @@ function renderPetUI(){
   const el=$(id);if(!el)continue;const opts=allPets().map(p=>[p.id,PETS[p.kind].name+' · '+p.name]);const key=JSON.stringify(opts);
   if(el.dataset.opts!==key){el.replaceChildren(...opts.map(([id,n])=>new Option(n,id)));el.dataset.opts=key;}el.value=p.id;
  }
- $('pet-count').textContent=String(allPets().length)+'/6';if(mode==='relocate'){const row=moveSelection();$('selected-name').textContent=row?'已选 · '+items.get(row.id).name:'搬移物品';$('selected-desc').textContent=row?'点击新的位置（原楼层 '+(row.l+1)+'）':'点击场景中要搬移的组件';$('swatches').textContent=row?'原色 / 贴画不变 · Esc 取消':'不覆盖已有组件';return}
-if(mode==='pet'){$('selected-name').textContent='宠物 · '+p.name;$('selected-desc').textContent=petTools[petAction][1]}
+ const total=allPets().length,visible=petActors.size;$('pet-count').textContent=total+' 只';$('pet-scene-count').textContent=total+' 只'+(visible<total?' · '+visible+' 在场':'');
+ if(mode==='pet'){$('selected-name').textContent='宠物 · '+p.name;$('selected-desc').textContent=petTools[petAction][1]}
  $('pet-action-status').textContent=petTools[petAction][1];$('pet-scene-name').textContent=p.name+' · 饱腹 '+Math.round(p.hunger)+' · 快乐 '+Math.round(p.joy);
- $('pet-remove').disabled=allPets().length<2;$('pet-adopt').disabled=allPets().length>=6;
+ $('pet-remove').disabled=allPets().length<2;
  document.querySelectorAll('[data-pet-action]').forEach(b=>{let a=b.dataset.petAction;b.classList.toggle('active',a===petAction);b.setAttribute('aria-pressed',String(a===petAction));b.hidden=a==='wand'&&p.kind!=='cat'||a==='scratch'&&p.kind!=='chicken'||a==='ball'&&!['cat','dog','rabbit'].includes(p.kind)});
 }
 function setPetAction(action,enter=true){
@@ -459,9 +469,10 @@ function syncPetActors(){
  for(const actor of petActors.values()){
   const p=actor.rig.root.position;
   if(!petCellAllowed(p.x,p.z,actor.pet)){
-   const target=nearestPetCell(p.x,p.z,actor.pet);if(target){p.set(target.x,.015,target.z);actor.pet.x=target.x;actor.pet.z=target.z;actor.path=[];if(petTask?.id===actor.pet.id)clearPetTask();}
+   const target=nearestPetCell(p.x,p.z,actor.pet);if(target){p.set(target.x,.015,target.z);actor.pet.x=target.x;actor.pet.z=target.z;actor.path=[];if(petTask?.id===actor.pet.id)clearPetTask();}else{if(petTask?.id===actor.pet.id)clearPetTask();petRoot.remove(actor.rig.root);disposePetUnique(actor.rig.root);petActors.delete(actor.pet.id);}
   }
  }
+ allPets().forEach((pet,i)=>{if(!petActors.has(pet.id))addPetActor(pet,i)});
 }
 function animatePet(t){
  if(!petActors.size)return;
@@ -799,7 +810,7 @@ $('move-pet').onclick=()=>{$('life-dialog').close();setPetAction('move')};
 $('pet-active').onchange=e=>selectPet(e.target.value);$('pet-scene-select').onchange=e=>selectPet(e.target.value);
 document.querySelectorAll('[data-pet-action]').forEach(b=>b.onclick=()=>setPetAction(b.dataset.petAction));
 $('pet-kind').onchange=e=>{record();const old=state.pet,kind=e.target.value;state.pet={...defaultPet(kind),id:old.id,x:old.x,z:old.z,angle:old.angle,parked:old.parked};refreshPet();updateLifeUI();persist();notice('新的家庭伙伴来到小筑。')};
-$('pet-adopt').onclick=()=>{if(allPets().length>=6)return;record();const pet=defaultPet($('pet-adopt-kind').value);state.otherPets.push(state.pet);state.pet=pet;refreshPet();updateLifeUI();persist();notice('欢迎新伙伴 '+pet.name)};
+$('pet-adopt').onclick=()=>adoptPet($('pet-adopt-kind').value);$('pet-quick-adopt').onclick=()=>adoptPet($('pet-quick-kind').value);
 $('pet-remove').onclick=()=>{if(state.otherPets.length<1)return;record();const name=state.pet.name;state.pet=state.otherPets.shift();refreshPet();updateLifeUI();persist();notice(name+' 回到农场了 · 可撤销')};
 $('pet-name').onchange=e=>{record();state.pet.name=e.target.value.trim().slice(0,16)||PETS[state.pet.kind].defaultName;updateLifeUI();persist()};
 $('pet-focus').onclick=()=>{const actor=petActors.get(state.pet.id);if(!actor)return;const pos=actor.rig.root.position;center.set(pos.x,.50,pos.z);zoom=Math.max(zoom,2.45);elevation=.43;resize();notice('近距离观察 '+actor.pet.name)};
@@ -808,5 +819,5 @@ $('weather-select').onchange=e=>applyWeather(Number(e.target.value));
 $('season-select').onchange=e=>{record();const year=Math.floor((state.day-1)/28);state.day=year*28+Number(e.target.value)*7+((state.day-1)%7)+1;state.weather=worldWeather(activeBackdrop(current),state.day);applyWeather(state.weather,false);refresh();persist();notice('已切换'+SEASONS[seasonOf(state.day)])};
 $('export-save').onclick=exportSave;$('import-save').onclick=()=>$('import-file').click();$('import-file').onchange=e=>importSave(e.target.files[0]);
 window.addEventListener('pagehide',()=>persist());document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')persist()});
-window.SunlitGarden={assets:A.filter(a=>!a.legacyOnly).length,getSnapshot:()=>JSON.parse(snap()),getBiome:()=>current,version:'3.5.1-independent-save',getPetState:()=>({active:state.pet.id,animals:[...petActors.values()].map(a=>({id:a.pet.id,kind:a.pet.kind,x:a.rig.root.position.x,z:a.rig.root.position.z})),task:petTask?{action:petTask.action,phase:petTask.phase,elapsed:petTask.elapsed}:null}),renderer:soft?'software-3d':'WebGL',get controls(){return {mode,selected,level,rotation,zoom}}};
+window.SunlitGarden={assets:A.filter(a=>!a.legacyOnly).length,getSnapshot:()=>JSON.parse(snap()),getBiome:()=>current,version:'3.5.2-open-adoption',getPetState:()=>({active:state.pet.id,animals:[...petActors.values()].map(a=>({id:a.pet.id,kind:a.pet.kind,x:a.rig.root.position.x,z:a.rig.root.position.z})),task:petTask?{action:petTask.action,phase:petTask.phase,elapsed:petTask.elapsed}:null}),renderer:soft?'software-3d':'WebGL',get controls(){return {mode,selected,level,rotation,zoom}}};
 })();

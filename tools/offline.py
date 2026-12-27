@@ -16,7 +16,7 @@ body = page[:page.index('<script src="three.min.js">')]
 body = body.replace('href="street/"', 'href="#street" onclick="document.getElementById(\'life-dialog\').close();offlineSwitch(\'street\');return false"')
 body = body.replace(' <a class="button mode-link" href="classic/">经典 3D</a>','')
 css = read("style.css") + "\n" + template[template.index("#offline-street{"):template.index("</style>")]
-body = body.replace('<link rel="stylesheet" href="style.css?v=34">','<style>' + css + '</style>') + street
+body = body.replace('<link rel="stylesheet" href="style.css?v=35">','<style>' + css + '</style>') + street
 tracks = {}
 for i in range(4):
     for j in range(6):
@@ -25,10 +25,10 @@ for i in range(4):
 game = read("game.js").replace("requestAnimationFrame(animate);environment.animate(t);if(soft)", 
                              "requestAnimationFrame(animate);if(window.offlineActiveMode!=='3d')return;environment.animate(t);if(soft)")
 scripts = [read("three.min.js"), read("fine-model.js"), read("materials.js"), read("builder.js"), read("decor-pack.js"), read("templates.js"), read("environment.js"), "window.GARDEN_AUDIO="+json.dumps(tracks)+";",
-           read("music.js"), read("art-editor.js"), game]
+           read("music.js"), read("art-editor.js"), read("pets.js"), read("relocate.js"), game]
 for script in scripts:
     body += "<script>" + script.replace("</script>", r"<\/script>") + "</script>\n"
 body += "<!-- " + read("THREE-LICENSE.txt") + " -->\n</body></html>\n"
-target = root / 'offline' / '晴日小筑-3.4清新色彩-完全离线版.html'
+target = root / 'offline' / '晴日小筑-3.5欢乐农场-完全离线版.html'
 target.write_text(body, encoding="utf-8")
 print(target)

@@ -1,13 +1,13 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#e6f4ea">
-<title>晴日小筑 · 3.4 清新色彩</title>
-<link rel="stylesheet" href="style.css?v=34">
+<title>晴日小筑 · 3.5 欢乐农场</title>
+<link rel="stylesheet" href="style.css?v=35">
 </head>
 <body>
 <div id="app">
   <header class="top">
-    <div class="brand"><div class="emblem">⌂</div><div><h1>晴日小筑</h1><p>清新色彩 · 3.4</p></div></div>
+    <div class="brand"><div class="emblem">⌂</div><div><h1>晴日小筑</h1><p>欢乐农场 · 3.5</p></div></div>
     <div class="location"><label for="biome">我的小天地</label><select id="biome" aria-label="切换地块"><option value="builderLake">我的空地 1</option></select><button id="plot-settings" class="button plot-settings" title="新建空地或切换背景">地块＋</button><button id="quick-background" class="button quick-background" title="只更换当前地块的背景，保留全部建筑和进度">换背景</button></div>
     <div class="day-pill"><span id="sun-icon">☀</span><div><b id="day">第 1 天</b><small><span id="season">春季 1/7</span> · <span id="weather">晴天</span></small></div></div>
     <button id="next-day" class="button gold" title="推进一天，已浇水的作物会生长">下一天 <span>☀</span></button>
@@ -25,7 +25,18 @@
         </button>
       </div>
       <span class="song-toast" id="song-toast" aria-hidden="true" hidden></span>
-      <div class="stats"><div><b id="build-count">0</b><span>装饰与建筑</span></div><div><b id="crop-count">0</b><span>作物</span></div><div><b id="harvest-count">0</b><span>收获</span></div></div>
+      <section id="pet-toolbar" class="pet-toolbar" hidden aria-label="场景宠物互动">
+        <header><b>田园伙伴</b><select id="pet-scene-select" aria-label="场景选择宠物"></select><button class="button pet-focus" id="pet-focus" title="近距离观察当前动物">看近</button><button class="button pet-roam" id="pet-roam" title="恢复自由散步">自由散步</button></header>
+        <div class="pet-tools">
+          <button data-pet-action="move" aria-pressed="true"><span class="pet-icon">↗</span>移动</button>
+          <button data-pet-action="feed" aria-pressed="false"><span class="pet-icon">🍲</span>喂食</button>
+          <button data-pet-action="wand" aria-pressed="false"><span class="pet-icon">🪶</span>逗猫棒</button>
+          <button data-pet-action="ball" aria-pressed="false"><span class="pet-icon">●</span>滚球</button>
+          <button data-pet-action="brush" aria-pressed="false"><span class="pet-icon">♨</span>梳毛</button>
+          <button data-pet-action="scratch" aria-pressed="false"><span class="pet-icon">✿</span>逗鸡</button>
+        </div>
+        <p id="pet-scene-name"></p><small id="pet-action-status"></small>
+      </section><div class="stats"><div><b id="build-count">0</b><span>装饰与建筑</span></div><div><b id="crop-count">0</b><span>作物</span></div><div><b id="harvest-count">0</b><span>收获</span></div></div>
       <div class="save-badge"><span id="save-status">准备存档</span></div><div class="context" id="context" role="status">先选基础楼板，再点格子；墙和门窗自动贴近格边。</div>
       <div class="load-error" id="load-error" hidden>当前浏览器无法启动 3D。请使用支持 WebGL 的 Safari、Chrome 或 Edge。</div>
     </div>
@@ -34,16 +45,21 @@
       <div id="catalog" class="catalog" aria-label="素材目录"></div>
       <div class="selected"><div class="selected-top"><b id="selected-name">原木墙</b><span id="selected-desc">选择你想放置的素材</span></div><div id="swatches" class="swatches" aria-label="配色"></div></div>
       <div class="edit-row"><button id="rotate" class="button">↻ 旋转 <b id="angle">0°</b></button><button id="floor" class="button">层 <b id="level">1</b></button><button id="edge-snap" class="button" aria-pressed="true" title="自动选择最近的墙边，旋转按钮可锁定方向">自动贴边</button><button id="grid" class="button" aria-pressed="true">▦ 网格</button></div>
-      <div id="modes" class="modes"><button data-mode="build" class="active">建造</button><button data-mode="water">浇水</button><button data-mode="harvest">收获</button><button data-mode="delete">拆除</button><button data-mode="paint">喷漆</button><button data-mode="art">涂鸦</button><button data-mode="view">观景</button></div>
+      <div id="modes" class="modes"><button data-mode="build" class="active">建造</button><button data-mode="water">浇水</button><button data-mode="harvest">收获</button><button data-mode="relocate">搬移</button><button data-mode="delete">拆除</button><button data-mode="paint">喷漆</button><button data-mode="art">涂鸦</button><button data-mode="pet">宠物</button><button data-mode="view">观景</button></div>
       <div class="actions"><button id="undo" class="button">↶ 撤销</button><button id="redo" class="button">↷ 重做</button><button id="save" class="button">保存</button><button id="reset" class="button subtle">重建</button></div>
       <footer>拖动场景旋转 · 滚轮/双指缩放<br>R 旋转素材 · Z 撤销 · 1/2/3 楼层</footer>
     </aside>
   </main>
 </div>
-<dialog id="guide"><div class="dialog-inner"><div class="emblem">⌂</div><h2>欢迎来到晴日小筑</h2><p>没有任务倒计时，也没有花费限制。你可以随心设计自己的田园。</p><div class="guide-grid"><div><b>01 · 自由搭建</b><p>从湖畔新地块开始，先铺地基或楼板，再选墙、门窗点格子边缘。门窗会替换该边墙段，不是贴在实心墙上。切换楼层后继续向上建；相邻左右坡屋顶拼成屋脊，细节可单独布置，小物以半格吸附；喷漆能给已摆物品换色，涂鸦可手绘或贴本机图片。选择造景组合可一次布置多个独立物品；在地块下拉框中选择五套原创样板，点地块＋新建空地、切换七种背景；同一地块的建筑始终保留。</p></div><div><b>02 · 种植</b><p>先铺菜地，再选择作物种子。切换浇水模式，点击作物。点击下一天推进成长，成熟后用收获模式采摘，收获可以喂宠物。雨天自动浇水，夏季部分作物生长更快。</p></div><div><b>03 · 观察</b><p>拖动调整角度，滚轮或双指缩放。选观景模式避免误放。右侧图标可切换晴天、黄昏、夜、雨、雪、阴，并可隐藏店铺屋顶。首次操作后播放音乐，点右侧音符可静音，在「田园生活」中可调节音量。</p></div><div><b>04 · 留下作品</b><p>每次修改后自动存入本机浏览器，场景、农场、季节天气、宠物均保存。通过田园生活导出或导入备份。每季七天，退出时游戏时间暂停。重建只影响当前场景。</p></div></div><button id="close-guide" class="button gold">开始我的小天地</button></div></dialog>
+<dialog id="guide"><div class="dialog-inner"><div class="emblem">⌂</div><h2>欢迎来到晴日小筑</h2><p>没有任务倒计时，也没有花费限制。你可以随心设计自己的田园。</p><div class="guide-grid"><div><b>01 · 自由搭建</b><p>从湖畔新地块开始，先铺地基或楼板，再选墙、门窗点格子边缘。门窗会替换该边墙段，不是贴在实心墙上。切换楼层后继续向上建；相邻左右坡屋顶拼成屋脊，细节可单独布置，小物以半格吸附；搬移模式下先选已有组件再点新位置，不覆盖已有物品；喷漆能给已摆物品换色，涂鸦可手绘或贴本机图片。选择造景组合可一次布置多个独立物品；在地块下拉框中选择五套原创样板，点地块＋新建空地、切换七种背景；同一地块的建筑始终保留。</p></div><div><b>02 · 种植</b><p>先铺菜地，再选择作物种子。切换浇水模式，点击作物。点击下一天推进成长，成熟后用收获模式采摘，收获可以喂宠物。场景底部点「宠物」，再选移动、喂食、羽毛逗猫棒、滚球或梳毛；点击空地实际摆放道具，动物会走近、吃食或玩耍。雨天自动浇水，夏季部分作物生长更快。</p></div><div><b>03 · 观察</b><p>拖动调整角度，滚轮或双指缩放。选观景模式避免误放。右侧图标可切换晴天、黄昏、夜、雨、雪、阴，并可隐藏店铺屋顶。首次操作后播放音乐，点右侧音符可静音，在「田园生活」中可调节音量。</p></div><div><b>04 · 留下作品</b><p>每次修改后自动存入本机浏览器，场景、农场、季节天气、宠物均保存。通过田园生活导出或导入备份。每季七天，退出时游戏时间暂停。重建只影响当前场景。</p></div></div><button id="close-guide" class="button gold">开始我的小天地</button></div></dialog>
 <dialog id="reset-dialog"><div class="dialog-inner"><h2>重新布置这片天地？</h2><p>仅影响当前地块，保留它的背景。你可选择空白土地，或加载一个完全由独立部件构成的小屋示例。每一段都能单独拆除。</p><div class="reset-buttons"><button id="reset-empty" class="button">清空场景</button><button id="reset-demo" class="button gold">逐块拼搭示例</button><button id="cancel-reset" class="button">取消</button></div></div></dialog>
 <dialog id="life-dialog"><div class="dialog-inner life-inner"><div class="life-title"><h2>田园生活</h2><button id="close-life" class="button" aria-label="关闭田园生活">关闭</button></div>
-<section class="life-card"><h3>我的宠物 <span id="pet-label"></span></h3><div class="life-selects"><label>伙伴 <select id="pet-kind"><option value="cat">橘猫</option><option value="dog">柴犬</option><option value="rabbit">白兔</option><option value="chicken">小母鸡</option></select></label><label>名字 <input id="pet-name" maxlength="16" aria-label="宠物名字"></label></div><div class="pet-meters"><label>饱腹 <progress id="pet-hunger" max="100"></progress></label><label>快乐 <progress id="pet-joy" max="100"></progress></label><label>亲密度 <b id="pet-bond">0</b> / 100</label></div><div class="life-buttons"><button id="feed-pet" class="button gold">喂食</button><button id="play-pet" class="button">陪伴玩耍</button></div><p>宠物会在院子里散步。没收获也可以用免费宠物粮，不会因为离线生病。</p></section>
+<section class="life-card pet-life-card"><h3>我的宠物 <span id="pet-label"></span><span id="pet-count" class="pet-count">1/6</span></h3>
+<div class="life-selects"><label>当前伙伴 <select id="pet-active" aria-label="当前伙伴"></select></label><label>品种 <select id="pet-kind" aria-label="宠物品种"><option value="cat">橘猫</option><option value="dog">柴犬</option><option value="rabbit">白兔</option><option value="chicken">小母鸡</option><option value="sheep">绵羊</option><option value="cow">花奶牛</option><option value="horse">栗色马</option><option value="deer">梅花鹿</option></select></label><label>名字 <input id="pet-name" maxlength="16" aria-label="宠物名字"></label></div>
+<div class="pet-meters"><label>饱腹 <progress id="pet-hunger" max="100"></progress></label><label>快乐 <progress id="pet-joy" max="100"></progress></label><label>亲密度 <b id="pet-bond">0</b> / 100</label></div>
+<div class="life-buttons"><button id="move-pet" class="button">移动到空地</button><button id="feed-pet" class="button gold">到场景喂食</button><button id="play-pet" class="button">到场景玩耍</button></div>
+<div class="pet-adoption"><label>新伙伴 <select id="pet-adopt-kind" aria-label="领养品种"><option value="cat">橘猫</option><option value="dog">柴犬</option><option value="rabbit">白兔</option><option value="chicken">小母鸡</option><option value="sheep">绵羊</option><option value="cow">花奶牛</option><option value="horse">栗色马</option><option value="deer">梅花鹿</option></select></label><button id="pet-adopt" class="button gold">领养</button><button id="pet-remove" class="button subtle">移除当前伙伴</button></div>
+<p>每块地最多养六位伙伴。点“宠物”进入场景互动；选择工具后点空地，它会真实地走向食盆、玩具或新位置。点击动物也能切换当前伙伴。移动后会留在该区域，可选择自由散步。领养和移除均支持撤销。</p></section>
 <section class="life-card"><h3>四季与天气</h3><div class="life-selects"><label>季节 <select id="season-select"><option value="0">春季</option><option value="1">夏季</option><option value="2">秋季</option><option value="3">冬季</option></select></label><label>天气 <select id="weather-select"><option value="0">晴天</option><option value="1">黄昏</option><option value="2">夜晚</option><option value="3">雨天</option><option value="4">雪天</option><option value="5">阴天</option></select></label></div>
 <div class="music-deck">
   <div class="music-row">
@@ -74,5 +90,5 @@
 <label class="button upload-art">选择本机图片<input type="file" id="art-upload" accept="image/png,image/jpeg,image/webp,image/gif"></label></div>
 <div class="art-placement"><h3>贴纸位置与大小</h3><label>宽度 <output id="art-w-val"></output><input type="range" id="art-w" min="0.15" max="1.2" step=".05" value=".64"></label><label>高度 <output id="art-h-val"></output><input type="range" id="art-h" min="0.15" max="1.4" step=".05" value=".64"></label><label>左右 <output id="art-x-val"></output><input type="range" id="art-x" min="-.6" max=".6" step=".05" value="0"></label><label>离地 <output id="art-y-val"></output><input type="range" id="art-y" min="0.15" max="1.5" step=".05" value=".86"></label>
 <p>图案随墙旋转，透明部分保留墙面。选择尺寸和位置后应用；再次点击同一墙段继续编辑。</p><p>上传图片仅在浏览器本地读取，压缩后随存档保存，不传服务器。</p></div></div><div class="life-buttons"><button id="art-apply" class="button gold">应用到墙面</button><button id="art-remove" class="button">移除此墙涂鸦</button></div></div></dialog>
-<script src="three.min.js"></script><script src="fine-model.js"></script><script src="materials.js?v=32"></script><script src="builder.js?v=34"></script><script src="decor-pack.js?v=34"></script><script src="templates.js?v=34"></script><script src="environment.js?v=34"></script><script src="music.js?v=31"></script><script src="art-editor.js?v=33"></script><script src="game.js?v=34"></script>
+<script src="three.min.js"></script><script src="fine-model.js"></script><script src="materials.js?v=32"></script><script src="builder.js?v=34"></script><script src="decor-pack.js?v=34"></script><script src="templates.js?v=34"></script><script src="environment.js?v=34"></script><script src="music.js?v=31"></script><script src="art-editor.js?v=33"></script><script src="pets.js?v=35"></script><script src="relocate.js?v=35"></script><script src="game.js?v=35"></script>
 </body></html>

@@ -82,3 +82,18 @@ dialog{background:#264c57;color:#ffe0a1;border:2px solid #aabda8;border-radius:0
 #background-dialog .dialog-inner{width:100%!important;min-width:0!important;max-width:100%!important;margin:0!important;box-sizing:border-box;padding:16px}
 #background-dialog .background-choices{width:100%;min-width:0}
 #background-dialog .background-choices button{min-width:0}
+
+/* 3.5: scene interaction controls stay compact on both desktop and touch. */
+.modes{grid-template-columns:repeat(9,minmax(0,1fr))}.modes button{min-width:0;padding-inline:1px}
+.pet-toolbar{position:absolute;z-index:5;left:50%;bottom:46px;transform:translateX(-50%);width:min(420px,65vw);padding:9px 10px;background:#264c57ed;border:1px solid #a8c9bd;box-shadow:2px 3px #173b4759;color:#f5e7c8;border-radius:7px;backdrop-filter:blur(5px);pointer-events:auto}
+.pet-toolbar[hidden],.pet-toolbar [hidden]{display:none!important}
+.pet-toolbar header{display:flex;gap:6px;align-items:center;margin-bottom:5px;white-space:nowrap}.pet-toolbar header b{color:#e9d8aa;font-size:12px}.pet-toolbar select{max-width:48%;font-size:12px;padding:4px 6px;background:#e4efe7;color:#2c534f;border:1px solid #9cc0b2;border-radius:5px}.pet-toolbar .pet-roam{font-size:11px;padding:4px 6px;margin-left:auto}
+.pet-tools{display:flex;gap:5px;justify-content:stretch}.pet-tools button{display:flex;align-items:center;justify-content:center;gap:4px;flex:1 1 0;min-width:0;padding:6px 4px;color:#f3e9cd;background:#3b6570;border:1px solid #81a6a2;border-radius:4px;font-size:12px;white-space:nowrap}.pet-tools button.active{background:#e4c38b;color:#37534f;border-color:#fff0cb}
+.pet-icon{font-size:15px;line-height:1}.pet-toolbar p{margin:4px 0 1px;color:#f6ebcc;font-size:11px}.pet-toolbar small{display:block;font-size:10px;color:#c7e0d8;line-height:1.4}
+.pet-adoption{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin-top:8px;border-top:1px solid #63818a;padding-top:9px}.pet-adoption label{display:flex;gap:6px;align-items:center;font-size:12px}.pet-adoption .button{font-size:12px}.pet-count{float:right;color:#b3d3c8;font-size:12px}
+#life-dialog .pet-life-card select{max-width:145px}
+@media(max-width:650px){.pet-toolbar{width:min(76vw,390px);bottom:31px;padding:5px 6px}.pet-toolbar header{gap:3px}.pet-toolbar header b{font-size:10px}.pet-toolbar select{font-size:10px;max-width:50%;padding:3px 4px}.pet-toolbar .pet-roam{font-size:9px;padding:3px 4px}.pet-tools{gap:3px}.pet-tools button{font-size:10px;padding:4px 2px;gap:2px}.pet-icon{font-size:12px}.pet-toolbar p,.pet-toolbar small{font-size:9px}.modes button{font-size:9px}}
+@media(max-height:500px) and (orientation:landscape){.pet-toolbar{bottom:25px;width:min(365px,60vw);padding:4px 6px}.pet-toolbar small{font-size:9px}}
+
+.pet-toolbar .pet-focus{font-size:11px;padding:4px 6px;margin-left:auto}.pet-toolbar .pet-roam{margin-left:0}.pet-toolbar select{max-width:43%}
+@media(max-width:650px){.pet-toolbar .pet-focus{font-size:9px;padding:3px 4px}.pet-toolbar select{max-width:38%}}

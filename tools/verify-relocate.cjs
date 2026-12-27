@@ -1,0 +1,12 @@
+const assert=require('node:assert/strict');require('../relocate.js');
+const {plan}=global.SunlitRelocate,items=new Map(Object.entries({wall:{slot:'wall'},window:{slot:'wall'},flower:{slot:'micro'},soil:{slot:'soil'},crop:{slot:'crop'},floor:{slot:'floor'}}));
+const wall={uid:'a',id:'wall',x:0,z:0,l:1,r:0,c:0xe9b3aa,art:{data:'sample'}};
+const opposing={uid:'b',id:'window',x:2,z:1,l:1,r:Math.PI,c:1};
+const before=[wall,opposing],m=plan(before,'a',1,0,items);
+assert.equal(m.moved[0].x,1);assert.equal(wall.x,0);assert.equal(m.moved[0].c,wall.c);assert.equal(m.moved[0].r,wall.r);assert.equal(m.moved[0].l,1);assert.deepEqual(m.moved[0].art,wall.art);assert.equal(m.moved[0].uid,'a');
+assert.ok(plan(before,'a',2,0,items).error,'opposing wall edge must not be overwritten');
+assert.ok(plan(before,'a',9,0,items).error);assert.ok(plan(before,'a',1,4,items,{isLake:true,shore:4}).error);
+let soil={uid:'s',id:'soil',x:0,z:0,l:0,r:0,c:4},crop={uid:'c',id:'crop',x:0,z:0,l:0,r:0,c:4,stage:3,watered:true},flower={uid:'f',id:'flower',x:0,z:1,l:0,r:0,c:0xabc123};
+let plots=[soil,crop,flower],cropMove=plan(plots,'s',-2,0,items);assert.equal(cropMove.moved.length,2);assert.equal(cropMove.moved.find(o=>o.id==='crop').stage,3);
+assert.ok(plan(plots,'c',1,0,items).error);assert.equal(plan(plots,'f',1.5,2.5,items).moved[0].x,1.5);
+console.log('PASS non-destructive relocation, paint/art/level/orientation, physical edge collision, bounds, lake, soil/crop, half-cell');

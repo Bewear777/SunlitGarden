@@ -21,3 +21,32 @@ dialog{background:#264c57;color:#ffe0a1;border:2px solid #aabda8;border-radius:0
 .viewport{background:radial-gradient(ellipse at 42% 25%,#d1e4dc,#9fc2cb 70%,#7d9bac);}.scene-label{max-width:45%;background:#213e4bb9}.asset{height:76px}.panel-head h2{color:#f9dca5}
 
 .life-inner{max-height:85dvh;overflow:auto;max-width:660px;width:min(88vw,660px);padding:14px}.life-title{display:flex;align-items:center;justify-content:space-between;gap:8px}.life-title h2{margin:0}.life-card{background:#315961;border:1px solid #769899;margin:10px 0;padding:10px}.life-card h3{margin:0 0 8px;color:#ffe0a1;font-size:15px}.life-card h3 span{font-size:12px;color:#c5ddca}.life-card p{font-size:12px;margin:6px 0;line-height:1.55}.life-selects,.life-buttons,.pet-meters{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.life-selects label{font-size:12px;display:flex;gap:6px;align-items:center}.life-selects input,.life-selects select{font:inherit;max-width:125px;background:#1f414c;color:#f5e1b5;border:1px solid #8da49e;padding:5px}.pet-meters{margin:9px 0;font-size:12px}.pet-meters label{display:flex;gap:5px;align-items:center}.pet-meters progress{width:63px;height:12px;accent-color:#e0bc79}.life-buttons .button,.mode-link{min-height:32px;padding:6px 12px;font-size:13px}.mode-link{text-decoration:none;display:inline-block}.save-badge{position:absolute;z-index:3;top:10px;right:68px;font-size:11px;color:#e3e5cb;background:#254b55bd;border:1px solid #749a94;padding:4px 6px;pointer-events:none}.viewport.snowing:after{content:"";position:absolute;inset:0;pointer-events:none;z-index:1;background-image:radial-gradient(circle,#fff 0 1.5px,transparent 2.5px),radial-gradient(circle,#e6f4ff 0 2px,transparent 3px);background-size:61px 89px,137px 171px;animation:snowfall 9s linear infinite;opacity:.72}@keyframes snowfall{to{background-position:50px 178px,-36px 342px}}.winter{--snow:1}.day-pill small{white-space:nowrap}.tabs.rail{max-height:calc(100% - 45px);overflow-y:auto;scrollbar-width:none}.tabs.rail button{flex-shrink:0}@media(max-width:650px){.save-badge{right:42px;top:6px;font-size:9px}.day-pill small{display:block;font-size:8px}.top .day-pill{min-width:0}.day-pill small #weather{display:none}.scene-label{max-width:45%}.life-inner{width:min(90vw,540px)}.life-card{padding:8px}.life-selects input,.life-selects select{max-width:105px}}@media(max-height:500px) and (orientation:landscape){.save-badge{right:40px;top:5px;font-size:9px}}
+
+/* Soundtrack controls use the existing tool rail and life dialog. */
+#music-toggle { touch-action:manipulation; }
+#music-toggle svg { width:21px;height:21px;pointer-events:none }
+#music-toggle[aria-pressed=true] { border-color:#efcf85;color:#ffdd96;background:#20525d; }
+#music-toggle:not([data-status=muted]) .mute-line { display:none }
+#music-toggle[data-status=error] { color:#ffc2ac }
+.song-toast { position:absolute;right:68px;top:44px;background:#1f414ded;border-left:3px solid #dcb578;color:#ffebbe;font-size:12px;padding:6px 9px;pointer-events:none;z-index:4;max-width:45%; }
+.music-deck { margin:12px 0 9px;padding:10px 12px;border-left:3px solid #e3b46d;background:#213f4b;color:#f8eaca }
+.music-row,.music-deck label { display:flex;align-items:center;gap:12px;justify-content:space-between }
+.music-deck small { display:block;color:#b9daca;font-size:11px;line-height:1.55 }
+.music-deck strong { display:block;font-size:15px;letter-spacing:1px;color:#ffe4a3 }
+.music-deck .button { padding:7px 10px;min-width:64px;font-size:13px;border-color:#78998f }
+.music-deck label { margin-top:6px;font-size:12px }
+.music-deck input { min-width:50px;flex:1;accent-color:#e3b46d;height:24px;cursor:pointer;padding:0;touch-action:pan-y }
+.music-deck output { min-width:35px;text-align:right;font-variant-numeric:tabular-nums }
+@media (max-width:650px),(max-height:600px) {
+  #music-toggle svg { width:18px;height:18px }
+  .song-toast { right:45px;top:34px;font-size:11px;padding:4px 7px }
+}
+@media (max-height:525px) and (orientation:landscape) {
+  .view-tools { display:grid;grid-template-columns:repeat(2,30px);gap:3px }
+  .save-badge, .song-toast {right:76px}
+}
+@media (max-width:400px) {
+  .music-deck { padding:8px }
+  .music-deck .button { padding:6px }
+  .music-deck strong { font-size:14px }
+}

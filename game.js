@@ -276,7 +276,8 @@ const ghostRoot=group();ghostRoot.visible=false;scene.add(ghostRoot);let ghostKe
 const skyRoot=group();scene.add(skyRoot);let decorAnim=[];
 const environment=window.SunlitEnvironment({THREE,mesh,box,sphere,ico,cyl,limb,group,seed,material:builder.material,grass:()=>fineMaterial('grassDemo'),water:()=>fineMaterial('waterDemo'),landscapeMap,root,skyRoot,scene,camera,viewport,soft,buildRoot});
 let current='builderLake',mode='build',category='floors',selected='bFoundation',paint=null,rotation=0,level=0,showGrid=false,night=false,weatherIndex=1,roofHidden=false,autoEdge=true;
-const SAVE_KEY='sunlit-garden-life-v3', LEGACY_KEYS=['sunlit-fine-demo-v3','sunlit-harbor-3d-v2'];
+// 3.5.1 starts a new save namespace. Never automatically read or erase old versions.
+const SAVE_KEY='sunlit-garden-life-v35';
 const SEASONS=['春季','夏季','秋季','冬季'], SEASON_DAYS=7;
 const PETS=window.SunlitPets.SPEC,animalKit=window.SunlitPets.kit(THREE);
 let nextPetId=Date.now();
@@ -288,7 +289,7 @@ function worldWeather(key,day){if(day===1)return key==='harbor'?1:0;let r=seed(d
 function normalizeWorld(w,key){w.background=themes.includes(w.background)?w.background:defaultBackground(key);w.title=String(w.title||defaultPlotTitle(key)).slice(0,24);if(!Number.isFinite(w.shoreZ))w.shoreZ=isExample(key)?4.05:w.objects.length?safeShore(w):7.8;w.day=Math.max(1,Math.floor(w.day||1));w.harvest=Math.max(0,Number(w.harvest)||0);w.inventory=w.inventory||{};w.pet=normalizePet(w.pet);const known=new Set([w.pet.id]);w.otherPets=Array.isArray(w.otherPets)?w.otherPets.filter(p=>p&&Object.hasOwn(PETS,p.kind)).slice(0,5).map(normalizePet).filter(p=>{if(known.has(p.id))p.id='p'+(++nextPetId);known.add(p.id);return true}):[];if(!Number.isInteger(w.weather)||w.weather<0||w.weather>5)w.weather=worldWeather(w.background,w.day);return w}
 function validArt(a){return !a||(typeof a.data==='string'&&a.data.length<=130000&&/^data:image\/(webp|png|jpeg);base64,[A-Za-z0-9+/=]+$/.test(a.data)&&[a.w,a.h,a.x,a.y].every(Number.isFinite)&&a.w>=.15&&a.w<=1.2&&a.h>=.15&&a.h<=1.4&&Math.abs(a.x)<=.6&&a.y>=.15&&a.y<=1.5)}
 function validSave(v){if(!v||![1,2].includes(v.version)||!v.worlds||Array.isArray(v.worlds)||!Object.keys(v.worlds).length)return false;return Object.entries(v.worlds).every(([key,w])=>validPlotKey(key)&&w&&Array.isArray(w.objects)&&w.objects.length<=4000&&w.objects.every(o=>o&&items.has(o.id)&&typeof o.uid==='string'&&[o.x,o.z,o.r,o.l,o.c].every(Number.isFinite)&&Math.abs(o.x)<=bounds&&Math.abs(o.z)<=bounds&&o.l>=0&&o.l<=2&&validArt(o.art)))}
-let saved={version:2,current,worlds:{}};try{let v=JSON.parse(localStorage.getItem(SAVE_KEY)||'null');if(validSave(v))saved=v;else{for(let k of LEGACY_KEYS){let old=JSON.parse(localStorage.getItem(k)||'null');if(validSave(old)){Object.assign(saved.worlds,old.worlds);saved.current=old.current}}}}catch{}
+let saved={version:2,current,worlds:{}};try{const v=JSON.parse(localStorage.getItem(SAVE_KEY)||'null');if(validSave(v))saved=v;}catch{}
 saved.version=2;if(!saved.buildEdition){saved.current='builderLake';saved.buildEdition=true;}
 let stacks={},models=new Map(),seq=Date.now(),state;
 function obj(id,x,z,extra={}){return {uid:'o'+(++seq),id,x,z,r:0,l:0,c:items.get(id).col,stage:0,watered:false,...extra}}
@@ -807,5 +808,5 @@ $('weather-select').onchange=e=>applyWeather(Number(e.target.value));
 $('season-select').onchange=e=>{record();const year=Math.floor((state.day-1)/28);state.day=year*28+Number(e.target.value)*7+((state.day-1)%7)+1;state.weather=worldWeather(activeBackdrop(current),state.day);applyWeather(state.weather,false);refresh();persist();notice('已切换'+SEASONS[seasonOf(state.day)])};
 $('export-save').onclick=exportSave;$('import-save').onclick=()=>$('import-file').click();$('import-file').onchange=e=>importSave(e.target.files[0]);
 window.addEventListener('pagehide',()=>persist());document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')persist()});
-window.SunlitGarden={assets:A.filter(a=>!a.legacyOnly).length,getSnapshot:()=>JSON.parse(snap()),getBiome:()=>current,version:'3.5-animal-companions',getPetState:()=>({active:state.pet.id,animals:[...petActors.values()].map(a=>({id:a.pet.id,kind:a.pet.kind,x:a.rig.root.position.x,z:a.rig.root.position.z})),task:petTask?{action:petTask.action,phase:petTask.phase,elapsed:petTask.elapsed}:null}),renderer:soft?'software-3d':'WebGL',get controls(){return {mode,selected,level,rotation,zoom}}};
+window.SunlitGarden={assets:A.filter(a=>!a.legacyOnly).length,getSnapshot:()=>JSON.parse(snap()),getBiome:()=>current,version:'3.5.1-independent-save',getPetState:()=>({active:state.pet.id,animals:[...petActors.values()].map(a=>({id:a.pet.id,kind:a.pet.kind,x:a.rig.root.position.x,z:a.rig.root.position.z})),task:petTask?{action:petTask.action,phase:petTask.phase,elapsed:petTask.elapsed}:null}),renderer:soft?'software-3d':'WebGL',get controls(){return {mode,selected,level,rotation,zoom}}};
 })();

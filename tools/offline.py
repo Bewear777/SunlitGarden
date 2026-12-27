@@ -29,6 +29,6 @@ scripts = [read("three.min.js"), read("fine-model.js"), read("materials.js"), re
 for script in scripts:
     body += "<script>" + script.replace("</script>", r"<\/script>") + "</script>\n"
 body += "<!-- " + read("THREE-LICENSE.txt") + " -->\n</body></html>\n"
-target = root / 'offline' / '晴日小筑-3.5欢乐农场-完全离线版.html'
+target = root / 'offline' / '晴日小筑-3.5.1欢乐农场-完全离线版.html'
 target.write_text(body, encoding="utf-8")
 print(target)

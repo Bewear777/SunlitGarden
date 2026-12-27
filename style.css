@@ -100,3 +100,14 @@ dialog{background:#264c57;color:#ffe0a1;border:2px solid #aabda8;border-radius:0
 
 .quick-adoption{display:flex;align-items:center;gap:6px;margin:5px 0 7px;padding:6px 7px;background:#173d46a8;border:1px solid #719c94;border-radius:5px;white-space:nowrap}.quick-adoption label{font-size:12px;color:#f4e4ba;font-weight:bold}.quick-adoption select{flex:1;min-width:64px;max-width:none!important}.quick-adoption .gold{font-size:12px;padding:5px 9px;flex-shrink:0;background:#e4c38b;color:#37534f}.quick-adoption span{font-size:11px;min-width:30px;text-align:right;color:#bfe2d0}
 @media(max-width:650px){.quick-adoption{gap:4px;padding:4px 5px;margin:3px 0 4px}.quick-adoption label{font-size:10px}.quick-adoption .gold{font-size:10px;padding:4px 5px}.quick-adoption span{font-size:10px}}
+
+/* 4.0 visual polish: the existing editor layout stays intact. */
+#life-dialog{width:min(670px,94vw);max-width:94vw;overflow-x:hidden;max-height:88dvh}
+#life-dialog .life-inner{width:100%!important;max-width:100%!important;min-width:0!important;box-sizing:border-box;overflow-x:hidden;margin:0;padding:15px}
+#life-dialog .life-selects{flex-wrap:wrap;gap:7px}
+#life-dialog .life-card{min-width:0}
+#plot-dialog{width:min(600px,94vw);max-width:94vw;overflow-x:hidden}
+#plot-dialog .dialog-inner{width:100%!important;max-width:100%!important;min-width:0!important;box-sizing:border-box;margin:0}
+.scene-label{max-width:min(360px,53vw);background:#24525fb8!important;border:1px solid #cde3d547;border-left:3px solid #e5d296;border-radius:3px}
+.scene-label span{line-height:1.45;color:#e8f0e5}
+@media(max-width:650px){#life-dialog .life-inner{padding:9px}.scene-label{max-width:min(235px,50vw)}}

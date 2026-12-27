@@ -1,14 +1,14 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#e6f4ea">
-<title>晴日小筑 · 3.3 家园造景</title>
-<link rel="stylesheet" href="style.css?v=33">
+<title>晴日小筑 · 3.4 清新色彩</title>
+<link rel="stylesheet" href="style.css?v=34">
 </head>
 <body>
 <div id="app">
   <header class="top">
-    <div class="brand"><div class="emblem">⌂</div><div><h1>晴日小筑</h1><p>家园造景 · 3.3</p></div></div>
-    <div class="location"><label for="biome">我的小天地</label><select id="biome" aria-label="切换地块"><option value="builderLake">我的空地 1</option></select><button id="plot-settings" class="button plot-settings" title="新建空地或切换背景">地块＋</button></div>
+    <div class="brand"><div class="emblem">⌂</div><div><h1>晴日小筑</h1><p>清新色彩 · 3.4</p></div></div>
+    <div class="location"><label for="biome">我的小天地</label><select id="biome" aria-label="切换地块"><option value="builderLake">我的空地 1</option></select><button id="plot-settings" class="button plot-settings" title="新建空地或切换背景">地块＋</button><button id="quick-background" class="button quick-background" title="只更换当前地块的背景，保留全部建筑和进度">换背景</button></div>
     <div class="day-pill"><span id="sun-icon">☀</span><div><b id="day">第 1 天</b><small><span id="season">春季 1/7</span> · <span id="weather">晴天</span></small></div></div>
     <button id="next-day" class="button gold" title="推进一天，已浇水的作物会生长">下一天 <span>☀</span></button>
     <button id="life" class="button switch-mode" title="宠物、天气、四季与存档">田园生活</button><button id="help" class="button round" aria-label="游戏玩法">?</button>
@@ -54,9 +54,19 @@
 </div>
 <p>每 7 天进入下个季节，推进时自动变化天气。夏季番茄、玉米、向日葵每次浇水多长一天；雨天自动浇水。</p><h3>收获仓库</h3><p id="harvest-bag">暂无收获</p></section>
 <section class="life-card"><h3>本地存档</h3><p>每次操作自动保存。关闭页面不会推进天数。同设备、同浏览器、同地址才能自动恢复；跨设备使用 JSON 备份。</p><div class="life-buttons"><button id="export-save" class="button">导出存档</button><button id="import-save" class="button">导入存档</button><input id="import-file" type="file" accept=".json,application/json" hidden></div></section><a class="button mode-link" href="street/">像素街景（独立存档）</a> <a class="button mode-link" href="classic/">经典 3D</a></div></dialog>
+<dialog id="background-dialog"><div class="dialog-inner life-inner"><div class="life-title"><h2>切换当前地块背景</h2><button class="button" id="close-background">关闭</button></div><p>只更换背景，不移动、清空或替换你搭好的建筑、作物和装饰。也可撤销。</p>
+<div class="background-choices">
+<button data-background="builderLake"><i style="--sky:#72bcef;--land:#77bd85;--water:#45bdd0"></i><b>湖畔山景</b><small>青山 · 蓝湖</small></button>
+<button data-background="fineLake"><i style="--sky:#96d7ed;--land:#9bd294;--water:#58c7d2"></i><b>茶邮局湖岸</b><small>石岸 · 水光</small></button>
+<button data-background="harbor"><i style="--sky:#efc09a;--land:#a4c6bd;--water:#59bacd"></i><b>海风街角</b><small>街道 · 海风</small></button>
+<button data-background="meadow"><i style="--sky:#8bd7ec;--land:#91d08d;--water:#b4d78e"></i><b>微风原野</b><small>绿野 · 白云</small></button>
+<button data-background="coast"><i style="--sky:#94d5f2;--land:#e9d6a0;--water:#53c4dc"></i><b>蓝湾海岸</b><small>沙滩 · 海浪</small></button>
+<button data-background="autumn"><i style="--sky:#ffdca8;--land:#dca05d;--water:#f0ce88"></i><b>金色山谷</b><small>秋叶 · 日光</small></button>
+<button data-background="alpine"><i style="--sky:#bfe7f3;--land:#79b6aa;--water:#dceeea"></i><b>雪峰花径</b><small>雪山 · 清风</small></button>
+</div></div></dialog>
 <dialog id="plot-dialog"><div class="dialog-inner life-inner"><div class="life-title"><h2>我的独立地块</h2><button id="close-plot-dialog" class="button">关闭</button></div>
 <section class="life-card"><h3>当前地块</h3><div class="life-selects"><label>地块名称 <input id="plot-title" maxlength="24" aria-label="地块名称"></label><button id="rename-plot" class="button">重命名</button></div>
-<div class="life-selects"><label>随时更换背景 <select id="background-select" aria-label="当前地块背景"><option value="builderLake">湖畔山景</option><option value="fineLake">茶邮局湖岸</option><option value="harbor">海风街角</option><option value="meadow">微风原野</option><option value="coast">蓝湾海岸</option><option value="autumn">金色山谷</option><option value="alpine">雪峰花径</option></select></label></div><p>背景和摆放物品独立，切换不清空建筑、宠物、作物或游戏日期，可撤销。</p></section>
+<div class="life-selects"><label>随时更换背景 <select id="background-select" aria-label="当前地块背景"><option value="builderLake">湖畔山景</option><option value="fineLake">茶邮局湖岸</option><option value="harbor">海风街角</option><option value="meadow">微风原野</option><option value="coast">蓝湾海岸</option><option value="autumn">金色山谷</option><option value="alpine">雪峰花径</option></select></label></div><p>背景和摆放物品独立，切换不清空建筑、宠物、作物或游戏日期，可撤销。</p><button id="recolor-template" class="button gold" title="仅修改仍处在样板原有位置的组件颜色，不删除、移动或覆盖贴画" hidden>样板焕色 · 应用 3.4 配色</button></section>
 <section class="life-card"><h3>新建空地</h3><div class="life-selects"><label>名称 <input id="new-plot-name" maxlength="24" placeholder="例如：我的海岸小镇"></label><label>背景 <select id="new-background-select" aria-label="新空地背景"><option value="builderLake">湖畔山景</option><option value="fineLake">茶邮局湖岸</option><option value="harbor">海风街角</option><option value="meadow">微风原野</option><option value="coast">蓝湾海岸</option><option value="autumn">金色山谷</option><option value="alpine">雪峰花径</option></select></label></div><div class="life-buttons"><button id="create-plot" class="button gold">创建新的空地</button></div><p>全新空地，不含预制建筑。其它地块和五套可编辑样板保留自己的独立存档。</p></section></div></dialog>
 <dialog id="art-dialog"><div class="dialog-inner art-inner"><div class="life-title"><h2>墙面画板</h2><button id="art-close" class="button">取消</button></div>
 <p id="art-status" role="status">在透明画布上自由手绘，或读取本机图片。</p><div class="art-layout"><div><canvas id="art-canvas" width="384" height="384" aria-label="墙面涂鸦画布"></canvas>
@@ -64,5 +74,5 @@
 <label class="button upload-art">选择本机图片<input type="file" id="art-upload" accept="image/png,image/jpeg,image/webp,image/gif"></label></div>
 <div class="art-placement"><h3>贴纸位置与大小</h3><label>宽度 <output id="art-w-val"></output><input type="range" id="art-w" min="0.15" max="1.2" step=".05" value=".64"></label><label>高度 <output id="art-h-val"></output><input type="range" id="art-h" min="0.15" max="1.4" step=".05" value=".64"></label><label>左右 <output id="art-x-val"></output><input type="range" id="art-x" min="-.6" max=".6" step=".05" value="0"></label><label>离地 <output id="art-y-val"></output><input type="range" id="art-y" min="0.15" max="1.5" step=".05" value=".86"></label>
 <p>图案随墙旋转，透明部分保留墙面。选择尺寸和位置后应用；再次点击同一墙段继续编辑。</p><p>上传图片仅在浏览器本地读取，压缩后随存档保存，不传服务器。</p></div></div><div class="life-buttons"><button id="art-apply" class="button gold">应用到墙面</button><button id="art-remove" class="button">移除此墙涂鸦</button></div></div></dialog>
-<script src="three.min.js"></script><script src="fine-model.js"></script><script src="materials.js?v=32"></script><script src="builder.js?v=32"></script><script src="decor-pack.js?v=33"></script><script src="templates.js?v=33"></script><script src="environment.js?v=32"></script><script src="music.js?v=31"></script><script src="art-editor.js?v=33"></script><script src="game.js?v=33"></script>
+<script src="three.min.js"></script><script src="fine-model.js"></script><script src="materials.js?v=32"></script><script src="builder.js?v=34"></script><script src="decor-pack.js?v=34"></script><script src="templates.js?v=34"></script><script src="environment.js?v=34"></script><script src="music.js?v=31"></script><script src="art-editor.js?v=33"></script><script src="game.js?v=34"></script>
 </body></html>

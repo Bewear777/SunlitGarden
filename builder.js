@@ -8,7 +8,24 @@ window.SunlitBuilder = function(H) {
   function tex(k,kind){
     const key=k+'-'+kind;if(textureCache.has(key))return textureCache.get(key);
     const uri=spec[k]?.[kind]||(k==='slate'?spec.roof?.[kind]:null); if(!uri)return null;
-    const t=new THREE.TextureLoader().load(uri,()=>H.invalidate());
+    const t=new THREE.TextureLoader().load(uri,loaded=>{
+      if(kind==='color'){
+        try{
+          const src=loaded.image,cv=document.createElement('canvas');cv.width=src.width;cv.height=src.height;
+          const ctx=cv.getContext('2d',{willReadFrequently:true});ctx.drawImage(src,0,0);
+          const img=ctx.getImageData(0,0,cv.width,cv.height),px=img.data;
+          const midpoint={brick:174,plaster:202,wood:149,roof:162,stone:157,slate:168}[k]||180;
+          const strength={brick:.70,plaster:.68,wood:.79,roof:.72,stone:.78,slate:.73}[k]||.70;
+          for(let i=0;i<px.length;i+=4){
+            const l=.299*px[i]+.587*px[i+1]+.114*px[i+2];
+            const neutral=Math.max(75,Math.min(255,235+(l-midpoint)*strength));
+            px[i]=px[i+1]=px[i+2]=neutral;
+          }
+          ctx.putImageData(img,0,0);loaded.image=cv;loaded.needsUpdate=true;
+        }catch(e){console.warn('Texture color correction unavailable',k,e.message)}
+      }
+      H.invalidate();
+    });
     t.colorSpace=kind==='color'?THREE.SRGBColorSpace:THREE.NoColorSpace;
     t.wrapS=t.wrapT=THREE.RepeatWrapping;
     t.magFilter=THREE.NearestFilter;t.minFilter=THREE.LinearMipmapLinearFilter;
@@ -73,8 +90,8 @@ window.SunlitBuilder = function(H) {
   }
   function windowPanel(g,w,lo,hi,style){
     const h=hi-lo,y=(hi+lo)/2,z=Z+.01;
-    const frame=style==='shop'?0x607c77:style==='blue'?0x89afbd:0xcfd5b9;
-    const m=glowMat(0x8aacb9,.055);m.roughness=.15;m.metalness=.16;
+    const frame=style==='shop'?0x527d79:style==='blue'?0x759aac:0xecefe1;
+    const m=glowMat(0x8fbfce,.055);m.roughness=.15;m.metalness=.16;
     // clear-ish blue glass is backed only by open interior (no solid masonry).
     m.transparent=true;m.opacity=.72;m.depthWrite=false;
     box(g,m,0,y,z,w-.065,h-.065,.023);
@@ -139,7 +156,7 @@ window.SunlitBuilder = function(H) {
       let lx=-len/2+.10+j*len/4.8;
       for(let k=0;k<5;k++){
         const zz=-.44+k*.22+(j%2)*.018;
-        const col=kind==='slate'?(j+k)%3===0?0x64808c:0x728895:(j+k)%3===0?0xc47b62:0xd49471;
+        const col=new THREE.Color(c).lerp(new THREE.Color((j+k)%3===0?0x33465a:0xfff3df),(j+k)%3===0?.19:.13).getHex();
         const t=box(g0,col,lx,.042,zz,.024,.027,.19);t.castShadow=false;
       }
     }
@@ -148,16 +165,16 @@ window.SunlitBuilder = function(H) {
     for(let i=0;i<18;i++){let xx=(random()-.5)*len*.94,zz=(random()-.5)*.91;
       const snow=box(g0,i%3===0?0xd6e6e7:0xf4f4ea,xx,.058,zz,.12+random()*.21,.015,.10+random()*.13);
       snow.userData.snowCap=true;snow.visible=false;snow.castShadow=false}
-    texturedBox(g0,'wood',0x8d6e54,0,-.044,.48,len+.09,.07,.065,1);
-    texturedBox(g0,'wood',0x8d6e54,0,-.044,-.48,len+.09,.07,.065,1);
-    for(const z of [-.3,0,.3])box(g0,0x8d6e54,-sign*.49,-.075,z,.15,.05,.045);
+    texturedBox(g0,'wood',0xa48a73,0,-.044,.48,len+.09,.07,.065,1);
+    texturedBox(g0,'wood',0xa48a73,0,-.044,-.48,len+.09,.07,.065,1);
+    for(const z of [-.3,0,.3])box(g0,0xa48a73,-sign*.49,-.075,z,.15,.05,.045);
   }
   function roofFlat(g,c){texturedBox(g,'stone',c,0,1.57,0,1.04,.12,1.04,.9);const snow=box(g,0xf0f2eb,0,1.64,0,.94,.022,.94);snow.userData.snowCap=true;snow.visible=false;for(let x of [-.48,.48])ledge(g,x,1.65,0,.075,1.03)}
   function gableEnd(g,c,side){
     const sh=new THREE.Shape();sh.moveTo(-.5,0);sh.lineTo(.5,0);sh.lineTo(side*.5,.47);sh.closePath();
     const ge=new THREE.ExtrudeGeometry(sh,{depth:.12,bevelEnabled:false});ge.translate(0,1.55,.44);
     const m=mesh(g,ge,material('plaster',c),0,0,0);
-    for(let i=0;i<4;i++){let height=.095*i,w=1-i*.20;box(g,0xa08e75,side*(1-w)*.5,1.61+height,.578,w,.014,.02)}
+    for(let i=0;i<4;i++){let height=.095*i,w=1-i*.20;box(g,0xe1d9c8,side*(1-w)*.5,1.61+height,.578,w,.014,.02)}
   }
   function panelDetail(g,c,kind){
     if(kind==='balcony'){
@@ -216,7 +233,7 @@ window.SunlitBuilder = function(H) {
   const opens=[['bWindow','百叶窗墙','brick',0xffffff,'window','shutter'],['bBlueWindow','蓝框窗墙','plaster',0xf2dec0,'window','blue'],['bCurtain','窗帘窗墙','plaster',0xf0e4ca,'window','curtain'],['bShopGlass','商铺玻璃墙','brick',0xffffff,'shop','shop'],['bWoodWindow','木屋窗墙','wood',0xf5dfc0,'window','shutter'],['bArchDoor','拱形木门墙','brick',0xffffff,'door','arch'],['bBlueDoor','蓝色门墙','plaster',0xf1e1bf,'door','blue'],['bOpenDoor','开放门洞','brick',0xffffff,'door','open'],['bWoodDoor','木板门墙','wood',0xf3d6ad,'door','plain']];
   for(let [id,n,k,c,o,s] of opens)add(id,n,'doors',o==='door'?'door':'window',c,'wall',(g,t)=>wall(g,k,t,o,s),'真实留空洞口 · 替换同一边墙段');
   for(let [id,n,k,c,b] of [['bFoundation','石基础','stone',0xe3d7ca,true],['bFloorWood','原木楼板','wood',0xe0c7a4,false],['bFloorStone','石板楼板','stone',0xffffff,false],['bFloorCream','奶油露台','stone',0xeee6d5,false]])add(id,n,'floors','floor',c,'floor',(g,t)=>floor(g,k,t,b),'可逐格铺设 · 支持三层');
-  for(let [id,n,c,s,k] of [['bRoofL','陶瓦左坡',0xffe4cc,1,'tile'],['bRoofR','陶瓦右坡',0xffe4cc,-1,'tile'],['bSlateL','青瓦左坡',0xffffff,1,'slate'],['bSlateR','青瓦右坡',0xffffff,-1,'slate']])add(id,n,'roof','roof',c,'roof',(g,t)=>roofSlope(g,t,s,k),'与反向坡相邻形成屋脊');
+  for(let [id,n,c,s,k] of [['bRoofL','陶瓦左坡',0xc7806b,1,'tile'],['bRoofR','陶瓦右坡',0xc7806b,-1,'tile'],['bSlateL','青瓦左坡',0x7895a8,1,'slate'],['bSlateR','青瓦右坡',0x7895a8,-1,'slate']])add(id,n,'roof','roof',c,'roof',(g,t)=>roofSlope(g,t,s,k),'与反向坡相邻形成屋脊');
   add('bFlat','平屋顶','roof','roof',0xffffff,'roof',roofFlat,'单格屋面，拼接出露台');
   add('bGableL','左山墙三角','roof','roof',0xf2e1c5,'roofEdge',(g,t)=>gableEnd(g,t,1),'贴住屋顶端面，封闭三角');
   add('bGableR','右山墙三角','roof','roof',0xf2e1c5,'roofEdge',(g,t)=>gableEnd(g,t,-1),'贴住屋顶端面，封闭三角');

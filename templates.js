@@ -1,6 +1,35 @@
 /* Original editable example homesteads. Each entry is a real modular part, never a prefab. */
-window.SunlitTemplates=function(key){
+window.SunlitTemplates=function(key,legacy=false){
  const pos=[],q=Math.PI/2,put=(id,x,z,l=0,r=0,c)=>pos.push({id,x,z,l,r:r*q,...(c===undefined?{}:{c})});
+
+ // A facade gets a coherent base color across plain walls, door/window surrounds
+ // and gables. Contrasting roof and awnings give each building a distinct identity.
+ const schemes={
+  showcaseHillside:[{wall:0xf2e9d7,upper:0xfff6e6,roof:0xc87967,accent:0x608c87},{wall:0x91bcb5,upper:0xb9d8d0,roof:0x678b9e,accent:0xe6b287},{wall:0xe8c497,upper:0xf4dfb6,roof:0x9c736d,accent:0x719b85}],
+  showcaseStreet:[{wall:0xf1c7b5,upper:0xf5d8c9,roof:0x926e78,accent:0x779c93},{wall:0x91b8cc,upper:0xc2dce7,roof:0x71949e,accent:0xd79c77},{wall:0xb4cba1,upper:0xd2e0bd,roof:0x628b9e,accent:0xe8c785}],
+  showcaseCafe:[{wall:0xf3dfbb,upper:0xfff1d9,roof:0x63879e,accent:0x75a99b}],
+  showcaseMarket:[{wall:0xc9e1d4,upper:0xe4efe1,roof:0x779fae,accent:0xe5a89a}],
+  showcaseGarden:[{wall:0xd7e4c7,upper:0xf5ecdb,roof:0xc77d72,accent:0x8ea9c1}]
+ };
+ const wallIds=new Set(['bBrick','bRedBrick','bPlaster','bBlue','bPink','bWood','bStone','bTimber','dWhiteWood','dOchreWall','dSageWall','bWindow','bBlueWindow','bCurtain','bShopGlass','bWoodWindow','bArchDoor','bBlueDoor','bOpenDoor','bWoodDoor','dTinyWindow','dArchWindow','dFrenchDoor','dBayWindow','dRoundWindow','dShopEntrance','dDeepBlueWindow','dLargeBlueWindow','dTinyBlueWindow','dGreenDoor','bGableL','bGableR','dHighGableL','dHighGableR']);
+ const roofIds=new Set(['bRoofL','bRoofR','bSlateL','bSlateR','dHighSlateL','dHighSlateR','dMetalRoof','dRoofTerrace','dDormer']);
+ const accentIds=new Set(['bAwning','dPlainAwning','dMarketCanopy','dCafeSign','dMarketSign','dMarketLogo','bShopSign','dInnSign','dNeon']);
+ const finish=(weather=0)=>{
+  if(!legacy)for(const o of pos){
+   const family=schemes[key]||schemes.showcaseGarden;
+   const scheme=family[family.length===1?0:o.x<-1?0:o.x<2?1:2];
+   if(wallIds.has(o.id))o.c=o.l===0?scheme.wall:scheme.upper;
+   else if(roofIds.has(o.id))o.c=scheme.roof;
+   else if(accentIds.has(o.id))o.c=scheme.accent;
+   else if(['bFoundation','dRetaining','dTallSteps','bStairs'].includes(o.id))o.c=0xd7d2c1;
+   else if(['dStoneBalcony','bCornice','bGutter'].includes(o.id))o.c=0xf1e9d9;
+   else if(o.id==='dBunting')o.c=0xe8b8a8;
+   else if(o.id==='dWisteria')o.c=0xc4b6da;
+   else if(['dPots','dPlanter','dMarketStall','dCoffeeCart'].includes(o.id))o.c=scheme.accent;
+   else if(o.id==='bFlowerbox')o.c=0xd5b5a2;
+  }
+  return {day:1,harvest:0,weather,objects:pos};
+ };
  const ground=(id,x0,x1,z0,z1)=>{for(let x=x0;x<=x1;x++)for(let z=z0;z<=z1;z++)put(id,x,z)};
  function structure(x0,w,z0,d,floors,family,front,roof='terrace'){
   let back=family==='wood'?'dWhiteWood':family==='ochre'?'dOchreWall':family==='sage'?'dSageWall':'bBrick';
@@ -32,7 +61,7 @@ window.SunlitTemplates=function(key){
   put('dBistro',-5,1);put('dChair',-6,1,0,1);put('dPlanter',-6,0);put('dBistro',6,0);put('dChair',6,1,0,2);
   put('dCypress',-5,-2);put('dCypress',5,-2);put('dOrange',-6,-1);put('dWillow',6,-1);put('dMossRock',-7,0);put('dTrellis',4,-1);
   put('dWildflowers',-6,-2);put('dLavender',6,-2);put('dReeds',-6,3);put('dGardener',-4.5,1.5);put('dElder',-.5,1.5);put('dReader',5.5,1.5);put('dBird',2.5,1.5);put('dBasket',-5.5,.5);put('dShoppingBag',1.5,1.5);put('dWatering',-6.5,.5);put('dParcel',4,2);put('streetlight',-4,2);put('streetlight',4,2);put('dChain',-7,2);put('dChain',7,2);
-  return {day:1,harvest:0,weather:0,objects:pos};
+  return finish();
  }
  if(key==='showcaseMarket'){
   structure(-3,6,-3,3,1,'sage',(l,i)=>i===2?'dShopEntrance':i===5?'bBlueDoor':'bShopGlass','metal');
@@ -43,7 +72,7 @@ window.SunlitTemplates=function(key){
   ground('pavement',-5,4,0,0);ground('parking',-4,1,2,3);ground('road',-5,4,1,1);ground('crosswalk',3,4,2,2);
   put('car',-3,3,0,1);put('streetlight',-5,1);put('streetlight',4,1);put('utility',-6,-3);put('utility',-6,2);put('traffic',-5,3);put('dNoEntry',4,3);
   put('dChain',4,0);put('dChain',4,1,0,1);put('dStreetMap',3,-2);put('dStreetMap',-5,-2);put('dFruitCrate',-4,-2);put('dFlowerShelf',3,-3);put('dPots',-4,-3);put('dOrange',-5,-4);put('palm',3,-5);put('palm',-3,-5);put('lighthouse',5,-5);put('bollard',-4,2);put('dShoppingBag',-.5,.5);put('dElder',1.5,.5);put('dReader',3.5,1.5);put('dBird',-3.5,.5);
-  return {day:1,harvest:0,weather:1,objects:pos};
+  return finish(1);
  }
  if(key==='showcaseHillside'){
   // Inspired by the reference's offset levels and green doors; original editable reconstruction.
@@ -62,7 +91,7 @@ window.SunlitTemplates=function(key){
   put('dNotice',4,1);put('dNoEntry',5,1);put('dTrash',2,1);put('dMenu',-3,1);put('dMarketStall',-5,1);put('dBistro',-6,1);put('dChair',-6,0);put('dPlanter',4,0);put('dPots',-4,-1);
   put('dCypress',5,-2);put('dCypress',-5,-3);put('dWillow',6,-1);put('dOrange',-5,0);put('dOrange',4,-1);put('dWildflowers',5,0);put('dLavender',4,2);put('dTrellis',-4,-2);put('dMossRock',6,0);
   put('dGardener',-4.5,1.5);put('dElder',.5,1.5);put('dReader',5.5,1.5);put('dBird',2.5,1.5);put('dBike',-1,2);put('dShoppingBag',1.5,1.5);put('dWatering',-5.5,.5);put('streetlight',-3,2);put('streetlight',4,2);put('dChain',-7,2);put('dChain',7,2);
-  return {day:1,harvest:0,weather:0,objects:pos};
+  return finish();
  }
  if(key==='showcaseCafe'){
   // 4×3 base / two stories. Wide blue ridge of four independent slopes with gable infills.
@@ -90,7 +119,7 @@ window.SunlitTemplates=function(key){
   put('dOrange',-4,-2);put('dWillow',4,-3);put('dCypress',5,-2);put('dCypress',-5,-3);put('dWildflowers',-5,0);put('dLavender',5,0);put('dBirdbath',-5,2);put('dDaisy',4,2);
   put('streetlight',-4,2);put('streetlight',4,2);put('dChain',-3,3);put('dChain',3,3);put('dBunting',1,0,1);put('dReader',-3.5,1.5);put('dElder',2.5,1.5);put('dBasket',3.5,1.5);put('dCup',-3.5,.5);put('dBird',1.5,2.5);
   for(let x=-6;x<=-5;x++)for(let z=-2;z<=-1;z++){put('soil',x,z);put(z===-1?'tomato':'wheat',x,z)}
-  return {day:1,harvest:0,weather:0,objects:pos};
+  return finish();
  }
  // Vineyard/garden homestead with fully built small house, covered dining and detailed grounds.
  structure(-1,2,-3,3,2,'wood',(l,i)=>l?(i?'dRoundWindow':'bWoodWindow'):(i?'dBayWindow':'bWoodDoor'),'red');
@@ -99,5 +128,5 @@ window.SunlitTemplates=function(key){
  put('dFountain',-3,1);put('dBirdbath',-4,2);put('dWillow',-5,1);put('dTrellis',-3,0);put('dLavender',-4,1);put('dTulips',-2,1);put('dMossRock',-5,2);put('dReeds',-6,3);put('dLilyPond',-6,0);put('dBridge',-5,0);put('dWildflowers',-6,1);put('dOrange',2,-3);put('dBirch',4,-3);put('dPlanter',2,0);put('dTopiary',4,0);put('dGazebo',5,-2);put('dPicnic',5,-1);put('dGardenTools',-2.5,.5);put('dWatering',-1.5,1.5);put('dGardener',-3.5,.5);put('dBasket',3.5,1.5);put('dCup',2.5,1.5);put('dReader',4.5,.5);put('dBird',-5.5,1.5);
  for(let x=-5;x<=-3;x++)for(let z=-4;z<=-2;z++){put('soil',x,z);put(['carrot','tomato','wheat','strawberry','sunflower'][(x+5+z+4)%5],x,z)}
  for(let x=-5;x<=-3;x++)put('whitefence',x,-1);put('dCypress',-6,-4);put('dCypress',5,-4);put('dDaisy',-2,2);put('dLavender',1,2);put('dPots',0,2);put('dLog',5,2);put('bench',2,2);
- return {day:1,harvest:0,weather:0,objects:pos};
+ return finish();
 };

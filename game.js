@@ -8,7 +8,7 @@ try {renderer=new THREE.WebGLRenderer({canvas,antialias:false,alpha:true,powerPr
 renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.4)); renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 renderer.outputColorSpace=THREE.SRGBColorSpace; renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.2;
 const scene=new THREE.Scene(), camera=new THREE.OrthographicCamera(-12,12,10,-10,.1,120);
-const ambient=new THREE.HemisphereLight(0xfff6dc,0x8fad8f,2.4); scene.add(ambient);
+const ambient=new THREE.HemisphereLight(0xf0f9f6,0xa5b8a2,2.4); scene.add(ambient);
 const sun=new THREE.DirectionalLight(0xffe6bd,3.3);sun.position.set(-7,17,8);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);Object.assign(sun.shadow.camera,{left:-13,right:13,top:13,bottom:-13,near:.5,far:45});sun.shadow.normalBias=.035;sun.shadow.bias=-.0002;scene.add(sun);
 const fill=new THREE.DirectionalLight(0xb2d9e7,.75);fill.position.set(6,5,-12);scene.add(fill);
 if(!soft){try{const sky=document.createElement('canvas');sky.width=512;sky.height=256;const sx=sky.getContext('2d'),grad=sx.createLinearGradient(0,0,0,256);grad.addColorStop(0,'#5376ae');grad.addColorStop(.46,'#bed5db');grad.addColorStop(.57,'#ffd59b');grad.addColorStop(.69,'#ad8a94');grad.addColorStop(1,'#54677f');sx.fillStyle=grad;sx.fillRect(0,0,512,256);let gl=sx.createRadialGradient(320,130,1,320,130,45);gl.addColorStop(0,'#ffffff');gl.addColorStop(.2,'#ffe7b9');gl.addColorStop(1,'#ffffff00');sx.fillStyle=gl;sx.fillRect(275,85,90,90);const tex=new THREE.CanvasTexture(sky);tex.colorSpace=THREE.SRGBColorSpace;tex.mapping=THREE.EquirectangularReflectionMapping;const pmrem=new THREE.PMREMGenerator(renderer);scene.environment=pmrem.fromEquirectangular(tex).texture;tex.dispose();pmrem.dispose();}catch(e){console.warn('Environment reflection unavailable',e)}}
@@ -83,7 +83,7 @@ if(style==='alpine'){box(g,0xf5f2e7,-.58,1.96,0,.62,.045,2.12).rotation.z=.62;bo
 box(g,style==='barn'?0xb89170:0xc49b7b,.65,1.96,-.45,.26,.83,.29);box(g,C.deep,.65,2.39,-.45,.35,.10,.36);for(const s of [-1,1]){box(g,C.oak,s*.67,.69,d/2+.15,.52,.13,.23);for(let i=0;i<3;i++)sphere(g,0xe8a3a6,s*.67+(i-1)*.14,.81,d/2+.16,.082)}
 if(style==='barn'){box(g,C.ivory,0,1.6,d/2+.014,.42,.26,.04);box(g,C.deep,0,1.6,d/2+.045,.27,.15,.035)}
 }
-const PALETTE=[0xf1dfb5,0xc88969,0x89b6a4,0x7d9bb5,0xe6b4bc,0xd1c4ab,0x92745c];
+const PALETTE=[0xfff3df,0xa8cbdc,0xb9d4ad,0xe9b3aa,0xeed49c,0xbfb4d5,0x628b89];
 const A=[];
 function add(id,name,cat,icon,col,slot,make,desc='',paint=true){A.push({id,name,cat,icon,col,slot,make,desc,paint})}
 add('woodwall','原木墙','build','wall',0xc7a176,'wall',(g,c)=>wall(g,c,'wood'),'可旋转拼接四面墙');
@@ -140,8 +140,8 @@ const PASTEL=[0xeac48c,0x91c7bb,0x82a8cf,0xcb7c6c,0xb6b5d4,0xede4c8];
 const glowMat=(c,p=.25)=>new THREE.MeshStandardMaterial({color:c,emissive:c,emissiveIntensity:p,roughness:.55});
 const glassMat=new THREE.MeshStandardMaterial({color:0xa3d9dc,transparent:true,opacity:.20,roughness:.1,metalness:.12,depthWrite:false});
 const chromeMat=new THREE.MeshStandardMaterial({color:0x485b6c,roughness:.24,metalness:.45});
-const roadMat=new THREE.MeshStandardMaterial({color:0x495c70,roughness:.28,metalness:.22});
-const waterMat=new THREE.MeshStandardMaterial({color:0x258fae,roughness:.16,metalness:.17});
+const roadMat=new THREE.MeshStandardMaterial({color:0x546b7d,roughness:.28,metalness:.22});
+const waterMat=new THREE.MeshStandardMaterial({color:0x3bb8cd,roughness:.16,metalness:.17});
 const textured=new Map();
 function textPanel(g,text,sub,x,y,z,w,h,color=0x276c73,rot=0){const key=text+'|'+sub+'|'+color+'|'+w+'|'+h;let mat=textured.get(key);if(!mat){let c=document.createElement('canvas');c.width=256;c.height=128;let ct=c.getContext('2d');ct.fillStyle='#'+color.toString(16).padStart(6,'0');ct.fillRect(0,0,256,128);ct.fillStyle='#f6e9ce';ct.fillRect(7,7,242,114);ct.fillStyle='#'+color.toString(16).padStart(6,'0');ct.font='bold 43px sans-serif';ct.textAlign='center';ct.textBaseline='middle';ct.fillText(text,128,52,224);ct.font='bold 19px monospace';ct.fillText(sub,128,92,226);let tx=new THREE.CanvasTexture(c);tx.colorSpace=THREE.SRGBColorSpace;tx.magFilter=THREE.LinearFilter;mat=new THREE.MeshStandardMaterial({map:tx,color:0xffffff,emissive:0xffe1a0,emissiveIntensity:.12,roughness:.6,side:THREE.DoubleSide});textured.set(key,mat);}
 const p=new THREE.Mesh(new THREE.PlaneGeometry(w,h),mat);p.position.set(x,y,z);p.rotation.y=rot;p.userData.ownGeometry=true;p.castShadow=false;g.add(p);return p;}
@@ -207,8 +207,20 @@ add('shopPole','街角立式灯牌','shop','house',0x3b8581,'decor',(g,c)=>{cyl(
 // Reviewed Blender-authored mesh pack. The parts are 3D triangles with genuine UVs,
 // exported from the same model which is rendered for the preview.
 const fineGeo=new Map(),fineMats=new Map(),fineSource=window.FINE_ASSETS;
+const landscapeTextures=new Map();
+function landscapeMap(name){
+ if(landscapeTextures.has(name))return landscapeTextures.get(name);
+ const cv=document.createElement('canvas');cv.width=cv.height=128;const ctx=cv.getContext('2d'),r=seed(name==='grassDemo'?1021:773);
+ const lawn=name!=='waterDemo',palette=name==='autumn'?['#dcc47d','#e4cf89','#cab46e','#eccd85','#d7b76c','#f0d79f']:name==='alpine'?['#a3cfc1','#b2dacd','#96c4b7','#c0ddce','#90bdac','#cae1d2']:lawn?['#8dcc84','#95d38c','#7fc47c','#a4d795','#73b978','#b5df99']:['#38acc7','#48bdd1','#34a1c0','#59c6d3','#77d5dd','#b2e9e5'];
+ ctx.fillStyle=palette[0];ctx.fillRect(0,0,128,128);
+ for(let i=0;i<(lawn?2700:680);i++){
+  const x=Math.floor(r()*128),y=Math.floor(r()*128);ctx.fillStyle=palette[1+Math.floor(r()*(palette.length-1))];ctx.globalAlpha=lawn?.28:.19+r()*.25;
+  ctx.fillRect(x,y,lawn?1+Math.floor(r()*4):2+Math.floor(r()*18),lawn?1+Math.floor(r()*3):1+Math.floor(r()*2));
+ }
+ ctx.globalAlpha=1;const tex=new THREE.CanvasTexture(cv);tex.colorSpace=THREE.SRGBColorSpace;tex.magFilter=THREE.NearestFilter;tex.minFilter=THREE.LinearMipmapLinearFilter;tex.wrapS=tex.wrapT=THREE.RepeatWrapping;landscapeTextures.set(name,tex);return tex;
+}
 function fineMaterial(name){if(fineMats.has(name))return fineMats.get(name);let q=fineSource.materials[name]||{color:'ddddcc',roughness:.7,metalness:0};let m=new THREE.MeshStandardMaterial({color:new THREE.Color('#'+q.color),roughness:q.roughness,metalness:q.metalness||0,emissive:q.emissive?new THREE.Color('#'+q.color):new THREE.Color(0),emissiveIntensity:q.emissive||0});
-if(q.map){let tex=new THREE.TextureLoader().load(q.map,()=>{dirty=true});tex.colorSpace=THREE.SRGBColorSpace;tex.magFilter=THREE.NearestFilter;tex.minFilter=THREE.NearestFilter;tex.wrapS=tex.wrapT=THREE.RepeatWrapping;m.map=tex;m.color.setHex(0xffffff);}
+if(name==='grassDemo'||name==='waterDemo'){m.map=landscapeMap(name);m.color.setHex(0xffffff)}else if(q.map){let tex=new THREE.TextureLoader().load(q.map,()=>{dirty=true});tex.colorSpace=THREE.SRGBColorSpace;tex.magFilter=THREE.NearestFilter;tex.minFilter=THREE.NearestFilter;tex.wrapS=tex.wrapT=THREE.RepeatWrapping;m.map=tex;m.color.setHex(0xffffff);}
 fineMats.set(name,m);return m}
 function fineModel(g,id){const entries=fineSource.assets[id];if(!entries)return;for(let [k,d] of Object.entries(entries)){const [part,name]=k.split('|');const cache=id+'|'+k;let geom=fineGeo.get(cache);if(!geom){geom=new THREE.BufferGeometry();geom.setAttribute('position',new THREE.Float32BufferAttribute(d.p,3));geom.setAttribute('uv',new THREE.Float32BufferAttribute(d.uv,2));geom.setIndex(d.i);geom.computeVertexNormals();geom.computeBoundingSphere();fineGeo.set(cache,geom)}
 const m=new THREE.Mesh(geom,fineMaterial(name));m.castShadow=true;m.receiveShadow=true;m.userData.roofPart=part==='roof';g.add(m)}}
@@ -232,6 +244,8 @@ for(const [id,kit] of Object.entries(decorPack.kits)){
 }
 const legacyArchitecture=new Set(['woodwall','plaster','brick','stonewall','window','door','floor','stonefloor','roof','flat','pillar','stairs','fineWall','fineWindow','fineDoor','fineRoof','shopwall','fineBalcony','finePlanter','fineLamp']);
 for(const a of A)if(['house','store'].includes(a.slot)||legacyArchitecture.has(a.id))a.legacyOnly=true;
+const freshColors={bBrick:0xf2e8d7,bRedBrick:0xdca096,bPlaster:0xfff1dc,bBlue:0xa8cbdc,bPink:0xe9b3aa,bWood:0xf3e5cd,bStone:0xd8d8cc,bTimber:0xf3e2c7,bWindow:0xf2e8d7,bBlueWindow:0xa8cbdc,bCurtain:0xfff1dc,bShopGlass:0xd2e3d6,bWoodWindow:0xc5d8ba,bArchDoor:0xf2dfbc,bBlueDoor:0xd3e5eb,bWoodDoor:0xe6d6bb,dOchreWall:0xeed49c,dSageWall:0xb9d4ad,dWhiteWood:0xf8f1e3,dDarkWood:0xb19b83,dDeepBlueWindow:0xd6e6e6,dLargeBlueWindow:0xd6e6e6,dTinyBlueWindow:0xc5dbe1,dGreenDoor:0xe8e7ce,dArchWindow:0xf4dfc8,dFrenchDoor:0xcfe0df,dShopEntrance:0xd2e3d6,dMetalRoof:0x7c9fae,bAwning:0x91bbae,dPlainAwning:0xe9b3aa,bGableL:0xf4e7ce,bGableR:0xf4e7ce};
+for(const a of A)if(freshColors[a.id]!==undefined)a.col=freshColors[a.id];
 const items=new Map(A.map(a=>[a.id,a]));
 const biomes={
 showcaseHillside:{name:'样板 · 错层山居',desc:'参考图的错层青瓦房、抬高石台、长台阶、深蓝窗、绿门、密集藤蔓和招牌，全部独立搭建。',weather:'晴 · 湖风',grass:0x9aaf79,side:0xa8aa9b,tint:0xc9e5de,tree:0x779d69,style:'builder'},
@@ -242,10 +256,10 @@ showcaseGarden:{name:'样板 · 溪畔花园宅',desc:'可逐件拆改的小木�
 builderLake:{name:'湖畔新地块',desc:'从一块空地开始，铺楼板、沿边砌墙、拼门窗和屋顶。自由搭建自己的小镇。',weather:'晴 · 湖风',grass:0x9aaf79,side:0xa8aa9b,tint:0xc9e5de,tree:0x779d69,style:'builder'},
 fineLake:{name:'湖畔茶邮局',desc:'一栋细腻纹理的原创湖畔小屋。可旋转观察每一块砖、窗框、瓦片和栏杆。',weather:'晴 · 湖风',grass:0xa7b29d,side:0xa8aa9b,tint:0xd9e8d9,tree:0x7ca16d,style:'fineCafe'},
 harbor:{name:'海风街角',desc:'便利店、海岸公路与傍晚的灯光，你可以慢慢建出自己的街区。',weather:'黄昏 · 海风',grass:0xbac6b7,side:0x8995a0,tint:0xe2b4b4,tree:0x5e9675,style:'mart'},
-meadow:{name:'微风原野',desc:'风穿过草地，房子在这里慢慢长出来。',weather:'晴 · 春风',grass:0xa9cb8b,side:0xb79a79,tint:0xd9eddf,tree:0x83a96e,style:'cottage'},
-coast:{name:'蓝湾海岸',desc:'海浪轻轻拍岸，种一排面向海的花。',weather:'晴 · 海风',grass:0xc6cf98,side:0xd2c29e,tint:0xc9e9ec,tree:0x87b18c,style:'coastHouse'},
-autumn:{name:'金色山谷',desc:'枫叶落下，暖色村庄像一封秋日来信。',weather:'晴 · 秋意',grass:0xc5c188,side:0xb99572,tint:0xf5e7cc,tree:0xd8a067,style:'barn'},
-alpine:{name:'雪峰花径',desc:'远山与清新的晨雾，给木屋留下宁静。',weather:'晴 · 山雾',grass:0xa5bcaa,side:0xa6a99a,tint:0xd8e8ec,tree:0x6f9c84,style:'chalet'}};
+meadow:{name:'微风原野',desc:'风穿过草地，房子在这里慢慢长出来。',weather:'晴 · 春风',grass:0x9bd48f,side:0xbba181,tint:0xc5e8df,tree:0x67b278,style:'cottage'},
+coast:{name:'蓝湾海岸',desc:'海浪轻轻拍岸，种一排面向海的花。',weather:'晴 · 海风',grass:0xb7d78b,side:0xe3cba4,tint:0xaadfea,tree:0x73bc95,style:'coastHouse'},
+autumn:{name:'金色山谷',desc:'枫叶落下，暖色村庄像一封秋日来信。',weather:'晴 · 秋意',grass:0xd3ce8b,side:0xc69e72,tint:0xffe7c5,tree:0xe5aa5f,style:'barn'},
+alpine:{name:'雪峰花径',desc:'远山与清新的晨雾，给木屋留下宁静。',weather:'晴 · 山雾',grass:0xb8d5bd,side:0xb0c1af,tint:0xcceaf3,tree:0x5aa68e,style:'chalet'}};
 const bounds=7, size=15, floorHeight=1.55;
 const themes=['builderLake','fineLake','harbor','meadow','coast','autumn','alpine'], isExample=k=>typeof k==='string'&&k.startsWith('showcase');
 const themeTitle=k=>({builderLake:'湖畔山景',fineLake:'茶邮局湖岸',harbor:'海风街角',meadow:'微风原野',coast:'蓝湾海岸',autumn:'金色山谷',alpine:'雪峰花径'})[k]||'湖畔山景';
@@ -260,7 +274,7 @@ const root=group(),buildRoot=group();scene.add(root,buildRoot);
 const grid=new THREE.GridHelper(size,size,0x90c3b3,0x90c3b3);grid.visible=false;$('grid').setAttribute('aria-pressed','false');$('grid').style.opacity='.55';grid.position.y=.04;grid.material.transparent=true;grid.material.opacity=.26;scene.add(grid);
 const ghostRoot=group();ghostRoot.visible=false;scene.add(ghostRoot);let ghostKey='';const cursor=box(scene,0x90d6ab,0,.025,0,.94,.045,.94);cursor.material=new THREE.MeshBasicMaterial({color:0x9bdbb3,transparent:true,opacity:.48});cursor.castShadow=false;cursor.visible=false;
 const skyRoot=group();scene.add(skyRoot);let decorAnim=[];
-const environment=window.SunlitEnvironment({THREE,mesh,box,sphere,ico,cyl,limb,group,seed,material:builder.material,grass:()=>fineMaterial('grassDemo'),water:()=>fineMaterial('waterDemo'),root,skyRoot,scene,camera,viewport,soft,buildRoot});
+const environment=window.SunlitEnvironment({THREE,mesh,box,sphere,ico,cyl,limb,group,seed,material:builder.material,grass:()=>fineMaterial('grassDemo'),water:()=>fineMaterial('waterDemo'),landscapeMap,root,skyRoot,scene,camera,viewport,soft,buildRoot});
 let current='builderLake',mode='build',category='floors',selected='bFoundation',paint=null,rotation=0,level=0,showGrid=false,night=false,weatherIndex=1,roofHidden=false,autoEdge=true;
 const SAVE_KEY='sunlit-garden-life-v3', LEGACY_KEYS=['sunlit-fine-demo-v3','sunlit-harbor-3d-v2'];
 const SEASONS=['春季','夏季','秋季','冬季'], SEASON_DAYS=7;
@@ -342,15 +356,15 @@ function petCellAllowed(x,z){if(Math.abs(x)>6||Math.abs(z)>6||(isLakeWorld(curre
 function petDestination(){for(let i=0;i<80;i++){let x=Math.round(Math.random()*12-6),z=Math.round(Math.random()*12-6);if(petCellAllowed(x,z))return new THREE.Vector3(x,0,z)}return null}
 function refreshPet(){if(petModel){petRoot.remove(petModel)}petModel=group();makePet(petModel,state.pet.kind);petModel.scale.setScalar(.90);petRoot.add(petModel);const pos=petDestination();petModel.visible=!!pos;if(pos)petModel.position.copy(pos);petTarget=null;petTick=0;dirty=true}
 function animatePet(t){if(!petModel||!petModel.visible)return;let dt=Math.min(.25,Math.max(0,(t-petTick)/1000));petTick=t;if(!petTarget||petModel.position.distanceTo(petTarget)<.08){petTarget=petDestination();return}let d=petTarget.clone().sub(petModel.position);let step=Math.min(d.length(),dt*.45);d.normalize();let x=petModel.position.x+d.x*step,z=petModel.position.z+d.z*step;if(!petCellAllowed(x,z)){petTarget=null;return}petModel.position.x=x;petModel.position.z=z;petModel.rotation.y=Math.atan2(d.x,d.z);petModel.position.y=Math.abs(Math.sin(t*.012))*.025;dirty=true}
-function seasonalVisual(){const s=seasonOf(state.day),target=[0xaed8a9,0x89b965,0xd4a15b,0xe9f0e9][s];const changes=new Map(),cropUids=new Set(state.objects.filter(o=>items.get(o.id)?.slot==='crop').map(o=>o.uid)),archUids=new Set(state.objects.filter(o=>o.id.startsWith('b')&&['build','doors','roof','floors','details'].includes(items.get(o.id).cat)).map(o=>o.uid));for(let container of [root,buildRoot])container.traverse(m=>{if(!m.isMesh||!m.material?.color)return;if(m.userData.snowCap){m.visible=s===3;return}if(container===buildRoot&&(cropUids.has(m.userData.uid)||archUids.has(m.userData.uid)))return;let base=m.userData.seasonBase||m.material;const col=base.color;let green=col.g>col.r*1.03&&col.g>col.b*1.06,grass=base===fineMaterial('grassDemo');if(!green&&!grass)return;if(!m.userData.seasonBase)m.userData.seasonBase=base;let key=base.uuid+'-'+s;if(!changes.has(key)){let clone=seasonMaterials.get(key);if(!clone){clone=base.clone();clone.color.lerp(new THREE.Color(target),s===0?.12:s===3?.88:.6);if(grass&&s!==0){let cv=document.createElement('canvas');cv.width=cv.height=64;let ctx=cv.getContext('2d'),rnd=seed(s*1381),pal=s===3?['#dce6e2','#f1f5ef','#e4ede8','#c7d4cb','#d0dfd6']:s===2?['#bcb17a','#c8bc85','#d0bc7f','#aca573','#a6a878']:['#83a86c','#91b573','#78a06a','#a7bc79','#8fa76c'];ctx.fillStyle=pal[0];ctx.fillRect(0,0,64,64);for(let n=0;n<200;n++){ctx.fillStyle=pal[Math.floor(rnd()*pal.length)];ctx.fillRect(Math.floor(rnd()*32)*2,Math.floor(rnd()*32)*2,2+Math.floor(rnd()*4),2)}let tex=new THREE.CanvasTexture(cv);tex.colorSpace=THREE.SRGBColorSpace;tex.magFilter=THREE.NearestFilter;tex.minFilter=THREE.NearestFilter;clone.map=tex;clone.color.setHex(0xffffff)}seasonMaterials.set(key,clone)}changes.set(key,clone)}m.material=changes.get(key)});viewport.classList.toggle('winter',s===3);dirty=true}
+function seasonalVisual(){const s=seasonOf(state.day),target=[0x93d68d,0x75bc73,0xd9aa61,0xe9f0e9][s];const changes=new Map(),cropUids=new Set(state.objects.filter(o=>items.get(o.id)?.slot==='crop').map(o=>o.uid)),archUids=new Set(state.objects.filter(o=>['build','doors','roof','floors','details','shop','street','interior','small','decor'].includes(items.get(o.id).cat)).map(o=>o.uid));for(let container of [root,buildRoot])container.traverse(m=>{if(!m.isMesh||!m.material?.color)return;if(m.userData.snowCap){m.visible=s===3;return}if(container===buildRoot&&(cropUids.has(m.userData.uid)||archUids.has(m.userData.uid)))return;let base=m.userData.seasonBase||m.material;const col=base.color;let green=col.g>col.r*1.03&&col.g>col.b*1.06,grass=base===fineMaterial('grassDemo')||m.userData.biomeGrass;if(!green&&!grass)return;if(!m.userData.seasonBase)m.userData.seasonBase=base;let key=base.uuid+'-'+s;if(!changes.has(key)){let clone=seasonMaterials.get(key);if(!clone){clone=base.clone();clone.color.lerp(new THREE.Color(target),s===0?.12:s===3?.88:.6);if(grass&&s!==0){let cv=document.createElement('canvas');cv.width=cv.height=64;let ctx=cv.getContext('2d'),rnd=seed(s*1381),pal=s===3?['#dce6e2','#f1f5ef','#e4ede8','#c7d4cb','#d0dfd6']:s===2?['#bcb17a','#c8bc85','#d0bc7f','#aca573','#a6a878']:['#71ba71','#87cb7a','#62af68','#a6d481','#82be71'];ctx.fillStyle=pal[0];ctx.fillRect(0,0,64,64);for(let n=0;n<200;n++){ctx.fillStyle=pal[Math.floor(rnd()*pal.length)];ctx.fillRect(Math.floor(rnd()*32)*2,Math.floor(rnd()*32)*2,2+Math.floor(rnd()*4),2)}let tex=new THREE.CanvasTexture(cv);tex.colorSpace=THREE.SRGBColorSpace;tex.magFilter=THREE.NearestFilter;tex.minFilter=THREE.NearestFilter;tex.wrapS=tex.wrapT=THREE.RepeatWrapping;clone.map=tex;clone.color.setHex(0xffffff)}seasonMaterials.set(key,clone)}changes.set(key,clone)}m.material=changes.get(key)});viewport.classList.toggle('winter',s===3);dirty=true}
 const seasonMaterials=new Map();
 function snap(){return JSON.stringify(state)}
 function record(){let s=stacks[current]||(stacks[current]={undo:[],redo:[]});s.undo.push(snap());if(s.undo.length>60)s.undo.shift();s.redo=[]}
-function restore(v){let old=activeBackdrop(current);saved.worlds[current]=state=normalizeWorld(JSON.parse(v),current);if(old!==activeBackdrop(current)){terrain(current);resetCamera()}applyWeather(state.weather,false);refresh();refreshPet();renderPlotList();updatePlotUI();persist()}
+function restore(v){let old=activeBackdrop(current);saved.worlds[current]=state=normalizeWorld(JSON.parse(v),current);if(old!==activeBackdrop(current)){terrain(current)}applyWeather(state.weather,false);refresh();refreshPet();renderPlotList();updatePlotUI();persist()}
 function undo(){let s=stacks[current];if(!s?.undo.length)return;s.redo.push(snap());restore(s.undo.pop());notice('已撤销上一步')}
 function redo(){let s=stacks[current];if(!s?.redo.length)return;s.undo.push(snap());restore(s.redo.pop());notice('已恢复上一步')}
 function clear(g){while(g.children.length){const o=g.children[g.children.length-1];o.traverse(m=>{if(m.geometry&&(m.geometry.type==='ExtrudeGeometry'||m.userData.ownGeometry))m.geometry.dispose()});g.remove(o)}}
-function terrain(plotKey){clear(root);clear(skyRoot);environment.reset();decorAnim=[];const key=activeBackdrop(plotKey);let b=biomes[key],rand=seed(themes.indexOf(key)*937+51);
+function terrain(plotKey){clear(root);clear(skyRoot);environment.reset();decorAnim=[];const key=activeBackdrop(plotKey);let b=biomes[key],rand=seed(themes.indexOf(key)*937+51);if(!isLakeTheme(key))environment.distant(key);
 if(isLakeTheme(key)){environment.scenery(state.shoreZ||4.05,key==='fineLake'?'tea':'lake');$('scene-title').textContent=state.title;$('scene-desc').textContent='背景：'+themeTitle(key)+' · 独立可编辑地块';return}
 if(key==='fineLake'){
 const lay=(m,n)=>{m.userData.drawLayer=n;return m};
@@ -367,8 +381,8 @@ $('scene-title').textContent=b.name;$('scene-desc').textContent=b.desc;$('weathe
 }if(key==='harbor'||key==='showcaseMarket'){
 const layer=(m,n)=>{m.userData.drawLayer=n;return m};
 layer(box(root,0x657989,0,-.57,0,15.6,1.0,15.6),-5);
-layer(box(root,0x8ca2a2,0,-.10,0,15.3,.21,15.3),-4);
-layer(box(root,0xaeb8af,-.75,.012,-3.10,12.7,.10,8.5),-3);
+layer(box(root,0xc0d1c9,0,-.10,0,15.3,.21,15.3),-4);
+layer(box(root,0xd6ded1,-.75,.012,-3.10,12.7,.10,8.5),-3);
 layer(box(root,roadMat,-.75,.015,4.15,12.65,.10,5.95),-3);
 // Broad asphalt frontage with pale curbs, parking guides, and sidewalk paving.
 for(let i=0;i<13;i++){layer(box(root,0xc5c8bd,-6.7+i,.083,1.02,.96,.08,.32),-2);layer(box(root,0xc5c8bd,-6.7+i,.083,6.8,.96,.08,.32),-2);layer(box(root,0xbac3b9,-6.7+i,.069,.46,.98,.08,.79),-2)}
@@ -378,7 +392,7 @@ for(let i=0;i<7;i++){const x=-5.9+i*1.7;layer(box(root,0xded9bf,x,.079,3.85,.035
 for(let i=0;i<38;i++){const x=-6.7+rand()*12.8,z=1.4+rand()*5.1,c=i%4===0?0xd3b4a1:i%4===1?0x8ca5b1:0x677f93;let m=box(root,new THREE.MeshStandardMaterial({color:c,transparent:true,opacity:.19,roughness:.13,metalness:.2}),x,.071,z,.09+rand()*.6,.007,.14+rand()*.85);m.castShadow=false;layer(m,-1.7)}
 for(let x of [-3.8,-2.5,-1.1,.0]){let m=box(root,new THREE.MeshStandardMaterial({color:0xf5c9a0,transparent:true,opacity:.13,emissive:0xe8b376,emissiveIntensity:.12,roughness:.2}),x,.075,2.55,.25,.005,2.55);layer(m,-1.6)}
 // Sandy shore and animated water are separate real 3D surfaces.
-layer(box(root,0xd5c1a1,6.25,.035,0,2.65,.10,15.2),-2);
+layer(box(root,0xf1d7a7,6.25,.035,0,2.65,.10,15.2),-2);
 layer(box(root,waterMat,9.6,-.03,0,4.3,.09,15.2),-3);
 for(let i=0;i<90;i++){const x=7.25+rand()*4.6,z=-7.3+rand()*14.6,m=box(root,i%4===0?0xb9e5da:i%3===0?0x77d6d5:0x4eb1c2,x,.028,z,.05+rand()*.18,.006,.18+rand()*.65);m.castShadow=false;layer(m,-2);decorAnim.push({m,x,phase:rand()*8,z})}
 for(let i=0;i<20;i++)layer(box(root,0xd6e7d5,7.45,.031,-7+i*.72,.06,.012,.5),-2);
@@ -392,16 +406,9 @@ for(let h of [2.76,3.05])for(let a of [-.27,.27]){const p=[new THREE.Vector3(-6+
 $('scene-title').textContent=b.name;$('scene-desc').textContent=b.desc;$('weather').textContent=b.weather;applyWeather(1,false);return;
 }
 
-box(root,0x9ca99b,0,-.96,0,15.7,.28,15.7).userData.drawLayer=-4;box(root,b.side,0,-.61,0,15.35,.70,15.35).userData.drawLayer=-3;box(root,b.grass,0,-.17,0,15.2,.34,15.2).userData.drawLayer=-2;
-if(key==='coast'){let water=box(root,0x8fcbd2,0,-.78,0,26,.17,24);water.receiveShadow=true;water.userData.drawLayer=-5;for(let i=0;i<30;i++){const x=-12+rand()*24,z=-11+rand()*22;if(Math.abs(x)<8&&Math.abs(z)<8)continue;let w=box(root,0xc4e4e6,x,-.671,z, .4+rand()*.8,.012,.075);w.userData.drawLayer=-4.5;decorAnim.push({m:w,x,phase:rand()*8})}}
-else{let base=box(root,key==='alpine'?0xdce9e6:key==='autumn'?0xded7b8:0xc4ddbd,0,-1.16,0,27,.12,24);base.castShadow=false;base.userData.drawLayer=-5;}
-for(let i=0;i<40;i++){let x=(rand()-.5)*14.4,z=(rand()-.5)*14.4;let c=i%2?b.grass:key==='autumn'?0xd2c991:0xb5d09c;let tuft=ico(root,c,x,.012,z,.16+rand()*.15,.022,.13+rand()*.1);tuft.castShadow=false}
-for(let i=0;i<20;i++){let side=i%4,x,z;if(side===0){x=-8.5-rand()*2;z=-11+rand()*22}else if(side===1){x=8.5+rand()*2;z=-11+rand()*22}else if(side===2){z=-8.5-rand()*2;x=-8+rand()*16}else{z=8.5+rand()*2;x=-8+rand()*16}if(key==='coast'&&side===1)continue;if(key==='coast'){cyl(root,0xe7d5ad,x,-.63,z,.73,.11).userData.drawLayer=-4;ico(root,0xe9dab9,x,-.57,z,.69,.07,.63).userData.drawLayer=-3.9;}let t=group();t.position.set(x,key==='coast'?-.57:-.97,z);root.add(t);if(key==='coast')tree(t,'palm',b.tree,.8+rand()*.45);else if(key==='alpine')tree(t,'pine',b.tree,.85+rand()*.65);else tree(t,'oak',b.tree,.65+rand()*.55)}
-if(key==='alpine'||key==='autumn'){for(let i=0;i<5;i++){let x=(i-2)*4.7,z=-12.3,h=2.8+rand()*3;cone(root,key==='alpine'?0x9faeae:0xc09f7c,x,h/2-1.1,z,3.2,h);if(key==='alpine')cone(root,0xf2f6ec,x,h*.84-1.1,z,.9,h*.31)}}
-for(let i=0;i<8;i++){const x= -11+rand()*22,z=-10+rand()*20;if(Math.abs(x)<8&&Math.abs(z)<8)continue;ico(root,key==='coast'?0xe2d6b8:0xa5b6a0,x,-.95,z,.46,.22,.34)}
-for(let i=0;i<4;i++){let cloud=group();for(let j=0;j<4;j++)sphere(cloud,0xfbfff4,(j-1.5)*.6,Math.sin(j)*.12,0,.67,.24+.07*(j%2),.36);cloud.position.set(-9+i*6,7+rand()*1.5,-11+rand()*6);skyRoot.add(cloud);decorAnim.push({m:cloud,x:cloud.position.x,phase:i*2})}
-viewport.style.background='radial-gradient(ellipse at 42% 22%,#fff9df 0%,#'+b.tint.toString(16)+' 57%,#c6ded2 100%)';
-$('scene-title').textContent=b.name;$('scene-desc').textContent=b.desc;$('weather').textContent=b.weather}
+environment.landscape(key);
+$('scene-title').textContent=state.title;$('scene-desc').textContent='背景：'+themeTitle(key)+' · 独立可编辑地块';}
+
 function liftAt(o){
  if(o.l===0&&items.get(o.id)?.slot==='floor')return 0;
  return state.objects.some(t=>t.id==='dRetaining'&&t.l===0&&t.x===Math.round(o.x)&&t.z===Math.round(o.z))?.60:0;
@@ -425,7 +432,7 @@ seasonalVisual();environment.setWeather(state.weather);updateLifeUI();$('build-c
 function updatePlotUI(){
  $('scene-title').textContent=state.title;
  $('scene-desc').textContent=(isExample(current)?(biomes[current].desc+' · '):'你的独立作品 · ')+'背景：'+themeTitle(state.background);
- $('background-select').value=state.background;$('plot-title').value=state.title;
+ $('background-select').value=state.background;$('plot-title').value=state.title;for(const btn of $('background-dialog').querySelectorAll('[data-background]'))btn.setAttribute('aria-pressed',String(btn.dataset.background===state.background));$('recolor-template').hidden=!isExample(current);
 }
 function renderPlotList(){
  const el=$('biome');el.replaceChildren();const own=document.createElement('optgroup');own.label='我的地块';
@@ -437,7 +444,15 @@ function changeBackground(key){
  if(!themes.includes(key)||state.background===key)return;
  record();state.background=key;
  if(isLakeTheme(key))state.shoreZ=Math.max(safeShore(state),state.objects.length?4.05:7.8);
- terrain(current);applyWeather(state.weather,false);refresh();refreshPet();updatePlotUI();persist();resetCamera();notice('已切换 '+themeTitle(key)+' · 建筑、作物和日期不变');
+ terrain(current);applyWeather(state.weather,false);refresh();refreshPet();updatePlotUI();persist();notice('已切换 '+themeTitle(key)+' · 建筑、作物和日期不变');
+}
+function recolorExample(){
+ if(!isExample(current))return;
+ const lookup=new Map(window.SunlitTemplates(current).objects.filter(o=>o.c!==undefined).map(o=>[[o.id,o.x,o.z,o.l,o.r].join('|'),o.c]));
+ const changes=state.objects.filter(o=>lookup.has([o.id,o.x,o.z,o.l,o.r].join('|'))&&lookup.get([o.id,o.x,o.z,o.l,o.r].join('|'))!==o.c);
+ if(!changes.length){notice('样板已采用新配色');$('plot-dialog').close();return}
+ record();for(const o of changes)o.c=lookup.get([o.id,o.x,o.z,o.l,o.r].join('|'));
+ refresh();persist();$('plot-dialog').close();notice('已给 '+changes.length+' 个样板部件换色 · 建筑布局、涂鸦不变 · 可撤销');
 }
 function newPlot(){
  const name=$('new-plot-name').value.trim().slice(0,24)||'我的空地 '+(Object.keys(saved.worlds).filter(k=>k.startsWith('plot_')).length+2);
@@ -489,13 +504,13 @@ function renderCatalog(){
  renderSelected();
 }
 function selectAsset(id){selected=id;paint=null;const a=items.get(id);autoEdge=true;updateEdgeButton();if(a.slot==='crop'||a.slot==='soil')level=0;setMode('build');$('catalog').querySelectorAll('button').forEach(b=>b.classList.toggle('active',b.dataset.asset===selected));renderSelected();notice('已选择 '+a.name+(a.slot==='kit'?' · 一次布置可拆组合':a.slot==='micro'?' · 半格精细摆放':' · 点地面放置'))}
-let sprayColor=0xb9d6c7;
+let sprayColor=0xb9d4ad;
 function sprayObject(hit){const o=state.objects.find(o=>o.uid===hit);if(!o){notice('请点选已有建筑或摆设。');return}const a=items.get(o.id);if(!a.paint){notice(a.name+' 使用固定材质，不支持喷漆。');return}
  if(o.c===sprayColor){notice('已经是这个颜色');return}record();o.c=sprayColor;refresh();persist();notice('已喷漆 '+a.name+' · 可撤销')}
 const wallArt=window.SunlitArtEditor((uid,art)=>{const o=state.objects.find(o=>o.uid===uid);if(!o)return;record();o.art=art;refresh();persist();notice('墙面涂鸦已保存 · 可撤销或再次编辑')},(uid)=>{const o=state.objects.find(o=>o.uid===uid);if(!o||!o.art)return;record();delete o.art;refresh();persist();notice('已移除墙面涂鸦')});
 function editWallArt(hit){const o=state.objects.find(o=>o.uid===hit);if(!o||items.get(o.id)?.slot!=='wall'){notice('请选择一段可绘制的墙面（含门窗墙）');return}wallArt.open(o)}
 function renderSelected(){const a=items.get(selected);
-if(mode==='paint'){const sw=$('swatches');sw.replaceChildren();$('selected-name').textContent='喷漆颜色';$('selected-desc').textContent='选择颜色后点击已有部件';for(let c of [0xf0dec0,0xe7a9a1,0x8fb9ac,0x7a9fba,0xc8a278,0xe6c27b,0x687b71]){let b=document.createElement('button');b.className='swatch'+(sprayColor===c?' active':'');b.style.background='#'+c.toString(16).padStart(6,'0');b.setAttribute('aria-label','喷漆 #'+c.toString(16).padStart(6,'0'));b.onclick=()=>{sprayColor=c;renderSelected()};sw.append(b)}
+if(mode==='paint'){const sw=$('swatches');sw.replaceChildren();$('selected-name').textContent='喷漆颜色';$('selected-desc').textContent='选择颜色后点击已有部件';for(let c of PALETTE){let b=document.createElement('button');b.className='swatch'+(sprayColor===c?' active':'');b.style.background='#'+c.toString(16).padStart(6,'0');b.setAttribute('aria-label','喷漆 #'+c.toString(16).padStart(6,'0'));b.onclick=()=>{sprayColor=c;renderSelected()};sw.append(b)}
  let input=document.createElement('input');input.type='color';input.id='spray-color';input.setAttribute('aria-label','自定义喷漆颜色');input.value='#'+sprayColor.toString(16).padStart(6,'0');input.oninput=()=>{sprayColor=parseInt(input.value.slice(1),16);sw.querySelectorAll('.swatch').forEach(b=>b.classList.remove('active'))};sw.append(input);return}
 if(mode==='art'){$('selected-name').textContent='墙面涂鸦';$('selected-desc').textContent='点选墙面绘画或贴图';$('swatches').textContent='手绘 / 本机图片';return}
 $('selected-name').textContent=a.name;$('selected-desc').textContent=a.desc||'点击地面放置';const sw=$('swatches');sw.innerHTML='';if(a.paint){const colors=[a.col,...PALETTE.filter(c=>c!==a.col)];for(const c of colors){let b=document.createElement('button');b.className='swatch'+((paint??a.col)===c?' active':'');b.style.background='#'+c.toString(16).padStart(6,'0');b.setAttribute('aria-label','配色 #'+c.toString(16));b.onclick=()=>{paint=c;renderSelected()};sw.append(b)}}else sw.textContent=['crop','soil'].includes(a.slot)?'自然作物色':'固定精细材质';$('angle').textContent=Math.round(rotation*180/Math.PI)%360+'°';$('level').textContent=level+1}
@@ -586,8 +601,8 @@ canvas.addEventListener('pointermove',e=>{const p=pointers.get(e.pointerId);if(!
 if(Math.hypot(e.clientX-p.x,e.clientY-p.y)>7)moved=true;if(moved){cursor.visible=false;ghostRoot.visible=false;if(p.shift||p.button===2){let units=(camera.top-camera.bottom)/Math.max(1,viewport.clientHeight);let right=new THREE.Vector3(Math.cos(azimuth),0,-Math.sin(azimuth));let front=new THREE.Vector3(Math.sin(azimuth),0,Math.cos(azimuth));center.addScaledVector(right,-dx*units).addScaledVector(front,-dy*units/Math.max(.4,Math.sin(elevation)));center.x=THREE.MathUtils.clamp(center.x,-8,8);center.z=THREE.MathUtils.clamp(center.z,-8,8);}else{azimuth-=dx*.009;elevation=THREE.MathUtils.clamp(elevation+dy*.004,.24,1.30)}cameraUpdate()}else if(e.pointerType==='mouse')hover(e)});
 function finishPointer(e,cancel=false){let p=pointers.get(e.pointerId);if(!p)return;pointers.delete(e.pointerId);if(cancel||hadMulti||moved||p.button!==0||mode==='view')return;const t=pointAt(e,mode==='build');if(!t)return;if(mode==='build')place(t.x,t.z,t.r);else if(mode==='water')water(t.x,t.z,t.hit);else if(mode==='harvest')harvest(t.x,t.z,t.hit);else if(mode==='delete')remove(t.x,t.z,t.hit);else if(mode==='paint')sprayObject(t.hit);else if(mode==='art')editWallArt(t.hit);hover(e)}
 canvas.addEventListener('pointerup',e=>finishPointer(e));canvas.addEventListener('pointercancel',e=>finishPointer(e,true));canvas.addEventListener('pointerleave',()=>{if(!pointers.size){cursor.visible=false;ghostRoot.visible=false;dirty=true}});canvas.addEventListener('wheel',e=>{e.preventDefault();changeZoom(Math.exp(-e.deltaY*.0012))},{passive:false});
-const weatherNames=['晴天','黄昏','夜晚','雨天','雪天','阴天'];const weatherIcons=['☀','◐','☾','☂','❄','☁'];const skyColors=['radial-gradient(ellipse at 45% 19%,#fff6d5,#a9d5e3 58%,#779dae)','radial-gradient(ellipse at 78% 58%,#ffe8af 0%,#ffc29e 24%,#da94aa 47%,#6277b1 100%)','linear-gradient(0deg,#273e59,#284265 63%,#15304f)','linear-gradient(0deg,#4e6d82,#83a8b8 70%,#7292a8)','linear-gradient(0deg,#b0c5d2,#e3edf2 60%,#c2d5e1)','linear-gradient(0deg,#92aab0,#cbd9dc 65%,#a7bac5)'];
-function applyWeather(i,show=true){dirty=true;weatherIndex=i;night=i===2;ambient.intensity=[2.3,1.8,.75,1.45,2,1.8][i];sun.intensity=[3.2,2.0,.34,.65,.95,1.12][i];sun.color.setHex([0xffe6bd,0xffb88d,0xb6c9ff,0xb6d9e0,0xe4f0ff,0xdbe6e7][i]);fill.intensity=[.8,1.1,1.35,.7,1.1,.75][i];renderer.toneMappingExposure=[1.2,1.06,.83,1,1.13,1.04][i];roadMat.roughness=i===3?.11:.29;viewport.style.background=isLakeWorld(current)&&i===0?'linear-gradient(180deg,#376da8 0%,#6da9cf 50%,#d0e8e6 100%)':skyColors[i];$('sun-icon').textContent=weatherIcons[i];$('light').textContent=weatherIcons[i];$('weather').textContent=weatherNames[i];viewport.classList.toggle('raining',i===3);viewport.classList.toggle('snowing',i===4);environment.setWeather(i);if(show){record();state.weather=i;updateLifeUI();persist();notice('当前天气：'+weatherNames[i]+(i===3?' · 作物自动浇水':''))}}
+const weatherNames=['晴天','黄昏','夜晚','雨天','雪天','阴天'];const weatherIcons=['☀','◐','☾','☂','❄','☁'];const skyColors=['radial-gradient(ellipse at 45% 19%,#f9f9d9,#a1deec 58%,#68b7d9)','radial-gradient(ellipse at 78% 58%,#ffe8af 0%,#ffc29e 24%,#da94aa 47%,#6277b1 100%)','linear-gradient(0deg,#273e59,#284265 63%,#15304f)','linear-gradient(0deg,#4e6d82,#83a8b8 70%,#7292a8)','linear-gradient(0deg,#b0c5d2,#e3edf2 60%,#c2d5e1)','linear-gradient(0deg,#92aab0,#cbd9dc 65%,#a7bac5)'];
+function applyWeather(i,show=true){dirty=true;weatherIndex=i;night=i===2;ambient.intensity=[2.3,1.8,.75,1.45,2,1.8][i];sun.intensity=[3.2,2.0,.34,.65,.95,1.12][i];sun.color.setHex([0xfff3e4,0xffc8a7,0xb6c9ff,0xb6d9e0,0xe4f0ff,0xdbe6e7][i]);fill.intensity=[.8,1.1,1.35,.7,1.1,.75][i];renderer.toneMappingExposure=[1.2,1.06,.83,1,1.13,1.04][i];roadMat.roughness=i===3?.11:.29;viewport.style.background=isLakeWorld(current)&&i===0?'linear-gradient(180deg,#469ed7 0%,#91d3eb 52%,#e4f6e8 100%)':skyColors[i];$('sun-icon').textContent=weatherIcons[i];$('light').textContent=weatherIcons[i];$('weather').textContent=weatherNames[i];viewport.classList.toggle('raining',i===3);viewport.classList.toggle('snowing',i===4);environment.setWeather(i);if(show){record();state.weather=i;updateLifeUI();persist();notice('当前天气：'+weatherNames[i]+(i===3?' · 作物自动浇水':''))}}
 function toggleLight(){applyWeather((weatherIndex+1)%6)}
 $('biome').onchange=e=>{switchBiome(e.target.value);notice('已来到 '+state.title+' · 独立地块存档。')};
 $('roof-toggle').onclick=()=>{roofHidden=!roofHidden;refresh();$('roof-toggle').textContent=roofHidden?'▣':'▤';notice(roofHidden?'已隐藏商铺屋顶，可俯视室内摆设。':'屋顶已显示。')};
@@ -600,9 +615,12 @@ window.addEventListener('resize',resize);if(window.ResizeObserver)new ResizeObse
 switchBiome(validPlotKey(saved.current)?saved.current:'builderLake');renderCatalog();updateEdgeButton();setMode('view');
 let last=0;function animate(t){requestAnimationFrame(animate);environment.animate(t);if(soft){if(t-last<220)return;if(!dirty&&(state.objects.length>=140||t-last<650))return}else if(t-last<33)return;last=t;dirty=false;if(!soft||state.objects.length<140)animatePet(t);if(!soft)for(let a of decorAnim){a.m.position.x=a.x+Math.sin(t*.00045+a.phase)*.45;}renderer.render(scene,camera);if(soft)dirty=false}requestAnimationFrame(animate);
 $('plot-settings').onclick=()=>{updatePlotUI();$('new-background-select').value=state.background;$('plot-dialog').showModal()};
+$('quick-background').onclick=()=>{updatePlotUI();$('background-dialog').showModal()};
+$('close-background').onclick=()=>$('background-dialog').close();
+document.querySelectorAll('#background-dialog [data-background]').forEach(b=>b.onclick=()=>{changeBackground(b.dataset.background);$('background-dialog').close()});
 $('close-plot-dialog').onclick=()=>$('plot-dialog').close();$('background-select').onchange=e=>changeBackground(e.target.value);
 $('rename-plot').onclick=()=>{let name=$('plot-title').value.trim().slice(0,24);if(!name)return;record();state.title=name;renderPlotList();updatePlotUI();persist();notice('地块已重命名')};
-$('create-plot').onclick=newPlot;
+$('create-plot').onclick=newPlot;$('recolor-template').onclick=recolorExample;
 $('asset-search').addEventListener('input',renderCatalog);$('life').onclick=()=>$('life-dialog').showModal();$('close-life').onclick=()=>$('life-dialog').close();
 $('feed-pet').onclick=()=>carePet('feed');$('play-pet').onclick=()=>carePet('play');
 $('pet-kind').onchange=e=>{record();state.pet={...defaultPet(),kind:e.target.value,name:PETS[e.target.value].name};refreshPet();updateLifeUI();persist();notice('新的家庭伙伴来到小筑。')};
@@ -611,5 +629,5 @@ $('weather-select').onchange=e=>applyWeather(Number(e.target.value));
 $('season-select').onchange=e=>{record();const year=Math.floor((state.day-1)/28);state.day=year*28+Number(e.target.value)*7+((state.day-1)%7)+1;state.weather=worldWeather(activeBackdrop(current),state.day);applyWeather(state.weather,false);refresh();persist();notice('已切换'+SEASONS[seasonOf(state.day)])};
 $('export-save').onclick=exportSave;$('import-save').onclick=()=>$('import-file').click();$('import-file').onchange=e=>importSave(e.target.files[0]);
 window.addEventListener('pagehide',()=>persist());document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')persist()});
-window.SunlitGarden={assets:A.filter(a=>!a.legacyOnly).length,getSnapshot:()=>JSON.parse(snap()),getBiome:()=>current,version:'3.3-homestead',renderer:soft?'software-3d':'WebGL',get controls(){return {mode,selected,level,rotation,zoom}}};
+window.SunlitGarden={assets:A.filter(a=>!a.legacyOnly).length,getSnapshot:()=>JSON.parse(snap()),getBiome:()=>current,version:'3.4-color-studio',renderer:soft?'software-3d':'WebGL',get controls(){return {mode,selected,level,rotation,zoom}}};
 })();

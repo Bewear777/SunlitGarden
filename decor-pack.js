@@ -3,7 +3,7 @@
  */
 window.SunlitDecorPack=function(H){
  const {THREE,group,box,sphere,ico,cyl,cone,limb,mesh,seed,C,glowMat,glassMat,add,builder}=H;
- const tx=builder.texturedBox,wood=0xaf825e,cream=0xf2dfb2,dark=0x586c68,leaf=0x6d9558,metal=0x566b73,glass=0x70a9bc;
+ const tx=builder.texturedBox,wood=0xaf825e,cream=0xf6efde,dark=0x586c68,leaf=0x6d9558,metal=0x566b73,glass=0x70a9bc;
  const refs=[],kits={};
  function a(id,n,cat,icon,col,slot,fn,desc='',paint=true){add(id,n,cat,icon,col,slot,fn,desc,paint);refs.push(id)}
  function t(g,k,c,x,y,z,w,h,d,s=1){return tx(g,k,c,x,y,z,w,h,d,s)}
@@ -19,7 +19,7 @@ window.SunlitDecorPack=function(H){
  function pot(g,c,x=0,z=0,scale=1,variant=0){let p=group();g.add(p);p.position.set(x,0,z);p.scale.setScalar(scale);cyl(p,c,0,.11,0,.14,.22);ring(p,0xe0c9a3,0,.22,0,.143,.018);cyl(p,0x675640,0,.225,0,.12,.014);let r=seed(ital(variant+19));for(let i=0;i<7;i++){let xx=(r()-.5)*.20,zz=(r()-.5)*.20,h=.30+r()*.18;limb(p,leaf,[xx,.23,zz],[xx,h,zz],.012);let m=ico(p,i%2?0x88a765:0x557a56,xx+.045,h-.06,zz,.075,.025,.045);m.rotation.z=.7;if(variant!==3)flower(p,variant===1?0xe4a6b7:variant===2?0x9d92ce:0xf6dc9d,xx,h,zz,.6)}return p}
  function ital(x){return x*173+19}
  function booth(g,c,kind){
-  const can=kind==='phone'?0xc37557:kind==='ticket'?0x75a7ad:c;
+  const can=kind==='phone'?0xd8998b:kind==='ticket'?0x8dbac7:c;
   for(let x of [-.31,.31])for(let z of [-.28,.28])box(g,can,x,.66,z,.055,1.32,.055);
   box(g,can,0,1.35,0,.72,.11,.67);box(g,cream,0,1.27,.31,.62,.15,.028);label(g,kind==='phone'?'CALL':kind==='ticket'?'TICKET':'POST','OPEN',.57,.13,0,1.27,.335,can);
   box(g,glassMat,0,.80,-.28,.58,.85,.022);box(g,glassMat,-.31,.79,0,.018,.86,.55);box(g,glassMat,.31,.79,0,.018,.86,.55);
@@ -52,9 +52,9 @@ window.SunlitDecorPack=function(H){
    for(let x of [-(1+wide)/4,(1+wide)/4])t(g,'brick',c,x,.825,z,(1-wide)/2,1.45,.13);
    t(g,'brick',c,0,(hi+1.55)/2,z,wide,1.55-hi,.13);if(lo>.10)t(g,'brick',c,0,(lo+.10)/2,z,wide,lo-.10,.13);
    let y=(lo+hi)/2,h=hi-lo;
-   let frame=kind==='green'?0x8cac69:0xe6dfc7;
-   if(kind==='green'){t(g,'wood',0x638a55,0,y,z,wide-.07,h-.05,.055);box(g,0x315878,0,hi-.22,z+.045,wide-.14,.27,.02);for(let xx of [-.16,.16])box(g,frame,xx,hi-.22,z+.065,.025,.27,.035);for(let yy of [lo+.35,lo+.66])box(g,0x779d59,0,yy,z+.040,wide-.16,.22,.013);sphere(g,0xe1c06d,wide*.28,y-.10,z+.08,.029)}
-   else{box(g,0x24476d,0,y,z-.025,wide-.045,h-.045,.025);let mat=new THREE.MeshStandardMaterial({color:0x507ca6,roughness:.13,metalness:.25,transparent:true,opacity:.79,depthWrite:false});box(g,mat,0,y,z+.006,wide-.04,h-.04,.025);
+   let frame=kind==='green'?0x8cac69:0xf2eddf;
+   if(kind==='green'){t(g,'wood',0x5d8f78,0,y,z,wide-.07,h-.05,.055);box(g,0x315878,0,hi-.22,z+.045,wide-.14,.27,.02);for(let xx of [-.16,.16])box(g,frame,xx,hi-.22,z+.065,.025,.27,.035);for(let yy of [lo+.35,lo+.66])box(g,0x83ae91,0,yy,z+.040,wide-.16,.22,.013);sphere(g,0xe1c06d,wide*.28,y-.10,z+.08,.029)}
+   else{box(g,0x315775,0,y,z-.025,wide-.045,h-.045,.025);let mat=new THREE.MeshStandardMaterial({color:0x6393af,roughness:.13,metalness:.25,transparent:true,opacity:.79,depthWrite:false});box(g,mat,0,y,z+.006,wide-.04,h-.04,.025);
     const cols=kind==='large'?4:2,rows=kind==='large'?3:kind==='little'?1:3;
     for(let i=0;i<=cols;i++){let x=-wide/2+wide*i/cols;box(g,frame,x,y,z+.065,.035,h,.045)}
     for(let j=0;j<=rows;j++){let yy=lo+h*j/rows;box(g,frame,0,yy,z+.065,wide,.032,.045)}
@@ -81,7 +81,7 @@ window.SunlitDecorPack=function(H){
   if(style==='terrace'){t(g,'stone',c,0,y,0,1.03,.13,1.03);for(let x of [-.46,.46]){box(g,0xd9c7aa,x,y+.16,0,.08,.28,1.02);box(g,cream,x,y+.32,0,.13,.06,1.02)}return}
   if(style==='glass'){t(g,'wood',wood,0,y-.035,0,1,.06,1);box(g,glassMat,0,y+.07,0,1.07,.06,1.07);for(let x of [-.48,-.16,.16,.48])box(g,dark,x,y+.12,0,.034,.06,1.06);for(let z of [-.49,.49])box(g,dark,0,y+.12,z,1.05,.05,.04);return}
   let m=t(g,'roof',c,0,y+.17,0,1.10,.075,1.05);m.rotation.x=style==='lean'?.32:0;
-  for(let i=0;i<10;i++){let bar=box(g,style==='metal'?0x83a1a8:0xbe9273,-.49+i*.105,y+.23,0,.045,.035,1.08);if(style==='lean')bar.rotation.x=.32}
+  for(let i=0;i<10;i++){let bar=box(g,new THREE.Color(c).lerp(new THREE.Color(0xf1f5ed),.16).getHex(),-.49+i*.105,y+.23,0,.045,.035,1.08);if(style==='lean')bar.rotation.x=.32}
   for(let z of [-.51,.51])t(g,'wood',wood,0,y-.04,z,1.09,.065,.08);
  }
  for(const [id,n,c,k] of [['dMetalRoof','波纹铁皮顶',0x91a9aa,'metal'],['dPorchRoof','斜阳棚屋顶',0xc9a07f,'lean'],['dGlassRoof','玻璃花房顶',0xaad4d4,'glass'],['dRoofTerrace','露台护栏顶',0xe3d4b5,'terrace']])a(id,n,'roof','roof',c,'roof',(g,tint)=>roof(g,tint,k));
@@ -90,7 +90,7 @@ window.SunlitDecorPack=function(H){
  a('dSolar','屋顶太阳能板','roof','window',0x597c9a,'roofDecor',(g,c)=>{let q=group();g.add(q);q.position.y=1.72;q.rotation.x=-.27;box(q,metal,0,0,0,.79,.04,.65);for(let i=0;i<5;i++)for(let j=0;j<4;j++)box(q,c,-.30+i*.15,.028,-.24+j*.16,.139,.018,.146);for(let x of [-.32,.32])box(g,metal,x,1.59,0,.045,.17,.42)});
  // Raised inner roof pieces join two outer slopes into a single four-cell-wide gable.
  for(let [id,n,side] of [['dHighSlateL','青瓦高左坡',1],['dHighSlateR','青瓦高右坡',-1]]){
-  a(id,n,'roof','roof',0xffffff,'roof',(g,c)=>{let sub=group();sub.position.y=.47;g.add(sub);builder.roofSlope(sub,c,side,'slate')},'和普通青瓦坡连接，拼四格宽屋顶');
+  a(id,n,'roof','roof',0x7895a8,'roof',(g,c)=>{let sub=group();sub.position.y=.47;g.add(sub);builder.roofSlope(sub,c,side,'slate')},'和普通青瓦坡连接，拼四格宽屋顶');
  }
  for(const [id,n,side] of [['dHighGableL','加高左山墙',1],['dHighGableR','加高右山墙',-1]]){
   a(id,n,'roof','roof',0xf5dfbd,'roofEdge',(g,c)=>{const sh=new THREE.Shape();sh.moveTo(-.5,0);sh.lineTo(.5,0);sh.lineTo(.5,.47+(side===1?.47:0));sh.lineTo(-.5,.47+(side===-1?.47:0));sh.closePath();let ge=new THREE.ExtrudeGeometry(sh,{depth:.12,bevelEnabled:false});ge.translate(0,1.55,.44);let m=mesh(g,ge,builder.material('plaster',c),0,0,0);m.userData.ownGeometry=true;for(let y of [1.63,1.79,1.95])box(g,0xd6c3a1,0,y,.57,.96,.014,.016)},'填充宽跨屋顶的内侧山墙');

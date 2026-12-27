@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#e6f4ea">
+<title>晴日小筑 · Little Sunlit Garden</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app">
+  <header class="top">
+    <div class="brand"><div class="emblem">⌂</div><div><h1>晴日小筑</h1><p>LITTLE SUNLIT GARDEN</p></div></div>
+    <div class="location"><label for="biome">我的小天地</label><select id="biome" aria-label="切换场景"><option value="meadow">微风原野</option><option value="coast">蓝湾海岸</option><option value="autumn">金色山谷</option><option value="alpine">雪峰花径</option></select></div>
+    <div class="day-pill"><span id="sun-icon">☀</span><div><b id="day">第 1 天</b><small id="weather">晴 · 春风</small></div></div>
+    <button id="next-day" class="button gold" title="推进一天，已浇水的作物会生长">下一天 <span>☀</span></button>
+    <button id="help" class="button round" aria-label="游戏玩法">?</button>
+  </header>
+  <main>
+    <div class="viewport" id="viewport" aria-label="3D 建造场景"><canvas id="world"></canvas>
+      <div class="scene-label"><b id="scene-title">微风原野</b><span id="scene-desc">风穿过草地，房子在这里慢慢长出来。</span></div>
+      <div class="view-tools" aria-label="视角操作"><button id="orbit-left" title="向左旋转视角">↶</button><button id="orbit-right" title="向右旋转视角">↷</button><button id="zoom-in" title="放大">＋</button><button id="zoom-out" title="缩小">−</button><button id="home-camera" title="重置视角">⌂</button><button id="light" title="切换日夜">☾</button></div>
+      <div class="stats"><div><b id="build-count">0</b><span>装饰与建筑</span></div><div><b id="crop-count">0</b><span>作物</span></div><div><b id="harvest-count">0</b><span>收获</span></div></div>
+      <div class="context" id="context" role="status">请选择素材，然后点击地面放置。</div>
+      <div class="load-error" id="load-error" hidden>当前浏览器无法启动 3D。请使用支持 WebGL 的 Safari、Chrome 或 Edge。</div>
+    </div>
+    <aside class="panel">
+      <div class="panel-head"><div><h2>建造手册</h2><p id="catalog-count">自由建造，不限素材</p></div><span class="leaf">❧</span></div>
+      <div class="tabs" role="tablist" id="tabs"></div>
+      <div id="catalog" class="catalog" aria-label="素材目录"></div>
+      <div class="selected"><div class="selected-top"><b id="selected-name">原木墙</b><span id="selected-desc">选择你想放置的素材</span></div><div id="swatches" class="swatches" aria-label="配色"></div></div>
+      <div class="edit-row"><button id="rotate" class="button">↻ 旋转 <b id="angle">0°</b></button><button id="floor" class="button">楼层 <b id="level">1</b></button><button id="grid" class="button" aria-pressed="true">▦ 网格</button></div>
+      <div id="modes" class="modes"><button data-mode="build" class="active">建造</button><button data-mode="water">浇水</button><button data-mode="harvest">收获</button><button data-mode="delete">拆除</button><button data-mode="view">观景</button></div>
+      <div class="actions"><button id="undo" class="button">↶ 撤销</button><button id="redo" class="button">↷ 重做</button><button id="save" class="button">保存</button><button id="reset" class="button subtle">重建</button></div>
+      <footer>拖动场景旋转 · 滚轮/双指缩放<br>R 旋转素材 · Z 撤销 · 1/2/3 楼层</footer>
+    </aside>
+  </main>
+</div>
+<dialog id="guide"><div class="dialog-inner"><div class="emblem">⌂</div><h2>欢迎来到晴日小筑</h2><p>没有任务倒计时，也没有花费限制。你可以随心设计自己的田园。</p><div class="guide-grid"><div><b>01 · 自由搭建</b><p>选墙、窗、门、地板、屋顶，点场景放置。楼层按钮可以搭建多层，墙和地板可以同格叠放。</p></div><div><b>02 · 种植</b><p>先铺菜地，再选择作物种子。切换浇水模式，点击作物。点击下一天推进成长，成熟后用收获模式采摘。</p></div><div><b>03 · 观察</b><p>拖动调整角度，滚轮或双指缩放。选观景模式避免误放。右侧可切换日夜。</p></div><div><b>04 · 留下作品</b><p>每个场景有独立自动存档，可撤销、重做、手动保存。重建仅会清空当前场景（需确认）。</p></div></div><button id="close-guide" class="button gold">开始我的小天地</button></div></dialog>
+<dialog id="reset-dialog"><div class="dialog-inner"><h2>重新布置这片天地？</h2><p>仅影响当前场景。你可选择空白土地，或恢复它的初始布局。</p><div class="reset-buttons"><button id="reset-empty" class="button">清空场景</button><button id="reset-demo" class="button gold">恢复示范</button><button id="cancel-reset" class="button">取消</button></div></div></dialog>
+<script src="three.min.js"></script><script src="game.js"></script>
+</body></html>

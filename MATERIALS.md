@@ -7,3 +7,5 @@ All five source assets: Poly Haven, CC0 public domain (https://polyhaven.com/lic
 - wood: https://polyhaven.com/a/wooden_planks
 - roof: https://polyhaven.com/a/roof_tiles
 - stone: https://polyhaven.com/a/cobblestone_pavement
+
+3.3: teal slate diffuse is a color-graded derivative of the same CC0 roof tiles diffuse map; roof normal and roughness maps are reused.

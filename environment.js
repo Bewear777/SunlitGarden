@@ -2,6 +2,7 @@
 window.SunlitEnvironment = function(H) {
   const {THREE,mesh,box,sphere,ico,cyl,limb,group,seed,material,grass,water,root,skyRoot,scene,camera,viewport,soft,buildRoot}=H;
   const originalMaterials=new WeakMap();
+  let shoreLine=4.05;
   let animatedWater=[],wetSurfaces=[],clouds=[],weather=0,canvas=document.getElementById('weather-fx'),ctx=canvas.getContext('2d'),particles=[],splashes=[],last=0,weatherClock=0;
   const rand=seed(71825);
   function texturedGround(g,mat,x,z,w,d,y,rx,rz){
@@ -42,20 +43,21 @@ window.SunlitEnvironment = function(H) {
     }
     return t;
   }
-  function scenery(){
+  function scenery(shoreZ=4.05,variant='lake'){
+    shoreLine=shoreZ;const delta=shoreZ-4.05;
     animatedWater=[];wetSurfaces=[];clouds=[];const r=seed(1738);
     const groundMat=grass();
     // Broad land beyond the selectable plot. No floating cube or slab edging.
-    texturedGround(root,groundMat,0,-11,48,30,-.045,9,6);
-    const shore=material('stone',0xdacdb0);
+    texturedGround(root,groundMat,0,-11+delta/2,48,30+delta,-.045,9,6);
+    const shore=material('stone',0xdacdb0);if(variant==='tea'){texturedGround(root,material('stone',0xf0e0c6),0,shoreZ-.65,37,1.15,.015,7,1);}
     for(let x=-22;x<23;x+=1){
-      let z=4.02+Math.sin(x*.27)*.32+Math.sin(x*.82)*.09;
+      let z=4.02+delta+Math.sin(x*.27)*.32+Math.sin(x*.82)*.09;
       texturedGround(root,shore,x,z,.99,.70,.005,1,.45);
       if(Math.abs(x)>6.5)for(let j=0;j<3;j++)ico(root,[0xa2aa92,0xb9b9a4,0x8e9e8c][j],x+(r()-.5)*.65,.09+r()*.06,z+(r()-.5)*.36,.15+r()*.24,.07+r()*.11,.12+r()*.22);
     }
     const lakeMat=water();
     lakeMat.roughness=.17;lakeMat.metalness=.22;
-    texturedGround(root,lakeMat,0,13,64,18,-.09,5,2);
+    texturedGround(root,lakeMat,0,13+delta,64,18,-.09,5,2);
     // Travel toward distant mountains: shore on the far side, slopes with multiple color zones.
     ridge(root,-15,-31,27,14,4.3,[0x608cb3,0x547fa8,0x729bb9,0xf3ebe0],17);
     ridge(root,6,-36,30,15,5.3,[0x5c91b6,0x4d80a8,0x739fb7,0xf6f4e7],3);
@@ -69,14 +71,14 @@ window.SunlitEnvironment = function(H) {
     }
     // Fine grass tuft / reed geometry around shore and field perimeter only.
     for(let i=0;i<145;i++){
-      let x=(r()-.5)*28,z=i<70?3.63+r()*.36:-8+r()*2;
+      let x=(r()-.5)*28,z=i<70?3.63+delta+r()*.36:-8+r()*2;
       if(i<70&&Math.abs(x)<3.8)continue;
       const stem=.06+r()*.20;for(let j=0;j<3;j++)limb(root,j%2?0x8da96a:0xb7bf81,[x+j*.04,0,z],[x+(r()-.5)*.17,stem+r()*.08,z+.04],.009);
       if(i%5===0){const y=stem+.03;for(let j=0;j<4;j++)sphere(root,0xe8dfbc,x+.025*Math.cos(j*1.57),y,z+.025*Math.sin(j*1.57),.025,.018,.025)}
     }
     // Reflection-colored highlights and glints in the water. Not a repeating screen filter.
     for(let i=0;i<105;i++){
-      let x=(r()-.5)*46,z=4.4+r()*15,ww=.14+r()*1.25,dd=.015+r()*.05;
+      let x=(r()-.5)*46,z=4.4+delta+r()*15,ww=.14+r()*1.25,dd=.015+r()*.05;
       const c=i%7===0?0xe6e9d3:i%3===0?0x94bab7:0x649ca5;
       const mat=new THREE.MeshStandardMaterial({color:c,transparent:true,opacity:.20+r()*.30,roughness:.25});
       let m=box(root,mat,x,-.043,z,ww,.004,dd);m.castShadow=false;animatedWater.push({m,x,ww,phase:r()*9});
@@ -121,7 +123,7 @@ window.SunlitEnvironment = function(H) {
     while(particles.length<num)particles.push(initParticle(weather));
     for(let i=0;i<particles.length;i++){
       let p=particles[i];p.y-=p.speed*dt;p.x+=p.wind*dt*(rain?2:.5)+(!rain?Math.sin(weatherClock*2+p.phase)*dt*.4:0);
-      if(p.y<.0){if(rain&&p.z>3.7&&splashes.length<65)splashes.push({x:p.x,z:p.z,t:0});p=particles[i]=initParticle(weather);p.y=8+rand()*4}
+      if(p.y<.0){if(rain&&p.z>shoreLine-.35&&splashes.length<65)splashes.push({x:p.x,z:p.z,t:0});p=particles[i]=initParticle(weather);p.y=8+rand()*4}
       const a=project(p.x,p.y,p.z);if(a[0]<-30||a[0]>canvas.width+30||a[1]<-30||a[1]>canvas.height+30||a[2]>1)continue;
       if(rain){const b=project(p.x-p.wind*.085,p.y+p.speed*.034,p.z);ctx.beginPath();ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1]);ctx.lineWidth=.65+(1-a[2])*.35;ctx.strokeStyle='rgba(231,245,248,'+(p.alpha*.72)+')';ctx.stroke()}
       else{let rad=Math.max(.65,Math.min(2.6,1.0+(1-a[2])*.7+p.alpha));ctx.fillStyle='rgba(247,251,250,'+p.alpha+')';ctx.beginPath();ctx.arc(a[0],a[1],rad,0,Math.PI*2);ctx.fill()}

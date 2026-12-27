@@ -30,6 +30,11 @@ def build(item):
   maps[kind]='data:image/webp;base64,'+base64.b64encode(out.getvalue()).decode()
  return key,asset,maps
 with ThreadPoolExecutor(max_workers=5) as ex: results=list(ex.map(build,assets.items()))
-(root/'materials.js').write_text('/* Poly Haven CC0 PBR, see MATERIALS.md */\nwindow.GARDEN_MATERIALS='+json.dumps({k:m for k,a,m in results},separators=(',',':'))+';\n')
+maps={k:m for k,a,m in results}
+roof=Image.open(io.BytesIO(base64.b64decode(maps['roof']['color'].split(',')[1]))).convert('RGB')
+slate=ImageOps.colorize(ImageOps.grayscale(roof),(46,82,91),(210,230,220))
+buf=io.BytesIO();slate.save(buf,'WEBP',quality=86,method=6)
+maps['slate']={'color':'data:image/webp;base64,'+base64.b64encode(buf.getvalue()).decode()}
+(root/'materials.js').write_text('/* Poly Haven CC0 PBR, see MATERIALS.md */\nwindow.GARDEN_MATERIALS='+json.dumps(maps,separators=(',',':'))+';\n')
 (root/'MATERIALS.md').write_text('# Public-domain material sources\n\nAll five source assets: Poly Haven, CC0 public domain (https://polyhaven.com/license). 1K JPEG Diffuse, OpenGL Normal and Roughness maps were downloaded and checksum verified; converted to embedded 512×512 WebP for offline/mobile use. Color maps lightly desaturated, color-graded to sunlit coastal pastel tones and posterized, normal and roughness maps preserved. No game or screenshot assets copied.\n\n'+'\n'.join(f'- {k}: https://polyhaven.com/a/{a}' for k,a,m in results)+'\n')
 print('embedded map bytes', (root/'materials.js').stat().st_size)

@@ -7,7 +7,7 @@ window.SunlitBuilder = function(H) {
   const HGT=1.55, Z=.5, DEP=.12, y0=.10;
   function tex(k,kind){
     const key=k+'-'+kind;if(textureCache.has(key))return textureCache.get(key);
-    const uri=spec[k]?.[kind]; if(!uri)return null;
+    const uri=spec[k]?.[kind]||(k==='slate'?spec.roof?.[kind]:null); if(!uri)return null;
     const t=new THREE.TextureLoader().load(uri,()=>H.invalidate());
     t.colorSpace=kind==='color'?THREE.SRGBColorSpace:THREE.NoColorSpace;
     t.wrapS=t.wrapT=THREE.RepeatWrapping;
@@ -133,7 +133,7 @@ window.SunlitBuilder = function(H) {
     const slope=.47,theta=Math.atan(slope),len=Math.hypot(1,slope),sign=side;
     // Roof plane slopes across single grid tile, high at one edge; adjacent opposite slope makes a two-cell roof.
     const g0=group();g.add(g0);g0.position.set(0,1.58+slope/2,0);g0.rotation.z=sign*theta;
-    texturedBox(g0,'roof',c,0,0,0,len+.08,.075,1.06,1);
+    texturedBox(g0,kind==='slate'?'slate':'roof',c,0,0,0,len+.08,.075,1.06,1);
     // Rows of curved ridges, subtle individual edges and underside rafters.
     for(let j=0;j<5;j++){
       let lx=-len/2+.10+j*len/4.8;
@@ -216,7 +216,7 @@ window.SunlitBuilder = function(H) {
   const opens=[['bWindow','百叶窗墙','brick',0xffffff,'window','shutter'],['bBlueWindow','蓝框窗墙','plaster',0xf2dec0,'window','blue'],['bCurtain','窗帘窗墙','plaster',0xf0e4ca,'window','curtain'],['bShopGlass','商铺玻璃墙','brick',0xffffff,'shop','shop'],['bWoodWindow','木屋窗墙','wood',0xf5dfc0,'window','shutter'],['bArchDoor','拱形木门墙','brick',0xffffff,'door','arch'],['bBlueDoor','蓝色门墙','plaster',0xf1e1bf,'door','blue'],['bOpenDoor','开放门洞','brick',0xffffff,'door','open'],['bWoodDoor','木板门墙','wood',0xf3d6ad,'door','plain']];
   for(let [id,n,k,c,o,s] of opens)add(id,n,'doors',o==='door'?'door':'window',c,'wall',(g,t)=>wall(g,k,t,o,s),'真实留空洞口 · 替换同一边墙段');
   for(let [id,n,k,c,b] of [['bFoundation','石基础','stone',0xe3d7ca,true],['bFloorWood','原木楼板','wood',0xe0c7a4,false],['bFloorStone','石板楼板','stone',0xffffff,false],['bFloorCream','奶油露台','stone',0xeee6d5,false]])add(id,n,'floors','floor',c,'floor',(g,t)=>floor(g,k,t,b),'可逐格铺设 · 支持三层');
-  for(let [id,n,c,s,k] of [['bRoofL','陶瓦左坡',0xffe4cc,1,'tile'],['bRoofR','陶瓦右坡',0xffe4cc,-1,'tile'],['bSlateL','青瓦左坡',0x93a6b4,1,'slate'],['bSlateR','青瓦右坡',0x93a6b4,-1,'slate']])add(id,n,'roof','roof',c,'roof',(g,t)=>roofSlope(g,t,s,k),'与反向坡相邻形成屋脊');
+  for(let [id,n,c,s,k] of [['bRoofL','陶瓦左坡',0xffe4cc,1,'tile'],['bRoofR','陶瓦右坡',0xffe4cc,-1,'tile'],['bSlateL','青瓦左坡',0xffffff,1,'slate'],['bSlateR','青瓦右坡',0xffffff,-1,'slate']])add(id,n,'roof','roof',c,'roof',(g,t)=>roofSlope(g,t,s,k),'与反向坡相邻形成屋脊');
   add('bFlat','平屋顶','roof','roof',0xffffff,'roof',roofFlat,'单格屋面，拼接出露台');
   add('bGableL','左山墙三角','roof','roof',0xf2e1c5,'roofEdge',(g,t)=>gableEnd(g,t,1),'贴住屋顶端面，封闭三角');
   add('bGableR','右山墙三角','roof','roof',0xf2e1c5,'roofEdge',(g,t)=>gableEnd(g,t,-1),'贴住屋顶端面，封闭三角');

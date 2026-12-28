@@ -520,6 +520,79 @@ window.SunlitDecorPack=function(H){
   if(kind==='gardener'){cyl(g,0xd7b477,0,.70+y,0,.145,.027);cyl(g,0xd7b477,0,.735+y,0,.092,.06)}
  }
  for(const [id,n,c,k] of [['dReader','捧书居民',0x8db1ac,'seated'],['dGardener','花匠居民',0xc8a77c,'gardener'],['dElder','散步老人',0x9ca9b2,'elder'],['dBird','屋边小鸟',0x747b77,'bird']])a(id,n,'small',k==='bird'?'bird':'cat',c,'micro',(g,tint)=>resident(g,tint,k),'原创小居民/动物装饰');
+ // A small group of pet-scale furniture. Each piece stays separately editable.
+ a('dPawBed','宠物藤编睡篮','interior','basket',0xd88f72,'decor',(g,c)=>{
+  const wicker=0xbd8b55;
+  const base=cyl(g,0x966b44,0,.066,0,.42,.099);base.scale.z*=.81;
+  for(let i=0;i<5;i++){
+   const hoop=ring(g,i%2?0xc49461:0xd9ab75,0,.067+i*.029,0,.40+i*.012,.021);
+   hoop.scale.z=.81
+  }
+  for(let i=0;i<24;i++){
+   const t=Math.PI*i/12,x=Math.sin(t),z=Math.cos(t)*.81;
+   limb(g,wicker,[x*.39,.046,z*.39],[x*.453,.206,z*.453],.014)
+  }
+  ring(g,0x946749,0,.211,0,.453,.023).scale.z=.81;
+  sphere(g,c,0,.165,0,.423,.102,.32);
+  for(const s of [-1,1])sphere(g,mix(c,0xffffff,.64),s*.13,.258,0,.018,.012,.018);
+  const pillow=sphere(g,cream,0,.26,-.182,.23,.09,.093);pillow.rotation.x=-.25;
+  for(let x of [-.13,.13])sphere(g,mix(c,cream,.32),x,.28,-.109,.023,.024,.021);
+ },'藤条、滚边和软垫 · 可更换布色');
+ a('dPawTower','宠物猫爬架','interior','pillar',0x72a4a0,'decor',(g,c)=>{
+  t(g,'wood',0xe8cda3,0,.055,0,.84,.105,.69);
+  for(const [x,z,h] of [[-.20,-.08,1.10],[.21,.04,.57]]){
+   cyl(g,0xc9945f,x,h/2+.102,z,.076,h);
+   for(let j=0;j<h*15;j++)ring(g,j%2?0xe2ba89:0xe8c79b,x,.122+j*.066,z,.077,.010);
+   cyl(g,cream,x,h+.13,z,.273,.072);
+   cyl(g,c,x,h+.176,z,.259,.039);
+   ring(g,mix(c,cream,.40),x,h+.208,z,.239,.025)
+  }
+  limb(g,0x8e7250,[-.14,1.22,.13],[-.103,.94,.181],.007);
+  sphere(g,0xd78d75,-.10,.91,.187,.062);
+  ring(g,cream,-.10,.91,.187,.061,.006);
+ },'麻绳立柱、软绒跳台和垂挂绒球');
+ a('dPawStation','宠物双碗食架','small','cup',0x78a9c5,'micro',(g,c)=>{
+  for(let x of [-.284,.284])t(g,'wood',wood,x,.069,0,.048,.138,.29);
+  t(g,'wood',0xe2bc8c,0,.14,0,.69,.046,.33);
+  for(let i of [-1,1]){
+   const x=i*.165;cyl(g,c,x,.187,0,.121,.072);
+   ring(g,cream,x,.224,0,.12,.016);cyl(g,i===1?0x8ec9d9:0x8c5c37,x,.223,0,.106,.009);
+   if(i<0)for(let k=0;k<11;k++)ico(g,k%2?0xc88d53:0xa7724b,x+Math.sin(k*2.4)*.024*Math.sqrt(k),.235,Math.cos(k*2.4)*.024*Math.sqrt(k),.025,.018,.022);
+   else sphere(g,0xdaf3f0,x-.036,.232,.023,.012,.004,.046)
+  }
+ },'半格装饰 · 两只釉碗与榉木小架');
+ a('dPawCabin','宠物花园小屋','decor','house',0x629c89,'decor',(g,c)=>{
+  const pine=0xe5bc89,trim=0xffe6bc;
+  t(g,'wood',wood,0,.060,0,.86,.115,.80);
+  for(let x of [-.373,.373])t(g,'wood',pine,x,.363,0,.065,.515,.72);
+  for(let j=0;j<6;j++){
+   t(g,'wood',pine,0,.157+.083*j,-.344,.79,.081,.066);
+   for(const s of [-1,1])t(g,'wood',pine,s*.302,.157+.083*j,.343,.192,.081,.059)
+  }
+  for(let s of [-1,1]){
+   t(g,'wood',trim,s*.209,.292,.382,.043,.382,.051);
+   const roof=t(g,'wood',c,s*.223,.738,0,.545,.066,.904);roof.rotation.z=-s*.56;
+   for(let k=0;k<5;k++)box(g,mix(c,0xffffff,.1),s*(.048+k*.091),.899-k*.057,0,.108,.037,.94).rotation.z=-s*.56;
+   box(g,trim,s*.229,.743,.454,.558,.062,.032).rotation.z=-s*.56
+  }
+  for(let j=0;j<6;j++)t(g,'wood',pine,0,.589+j*.048,.34,.782-j*.129,.052,.065);
+  for(let j=0;j<13;j++){
+   let t0=Math.PI*j/12;
+   box(g,trim,.208*Math.cos(t0),.474+.152*Math.sin(t0),.388,.056,.05,.052).rotation.z=t0
+  }
+  box(g,c,0,.92,0,.084,.058,.948);
+  sphere(g,c,0,.725,.382,.064,.045,.02);
+  for(let i=-1;i<=1;i++)sphere(g,c,i*.052,.798-.021*Math.abs(i),.382,.019,.022,.017);
+  sphere(g,mix(c,cream,.26),0,.139,.104,.306,.057,.232);
+ },'松木门廊与爪印山墙 · 庭院摆件');
+ a('dPawGarden','宠物花园路牌','decor','sign',0x53887d,'decor',(g,c)=>{
+  t(g,'wood',wood,0,.47,0,.084,.94,.094);
+  t(g,'wood',cream,0,.72,.066,.76,.327,.055);
+  label(g,'伙伴花园','PAW PARK',.72,.295,0,.72,.104,c);
+  for(let s of [-1,1])box(g,0xc87c55,s*.21,.949,.03,.458,.046,.183).rotation.z=-s*.255;
+  for(let j=0;j<7;j++)flower(g,j%2?0xe49d73:0xffe3a8,Math.sin(j*3.9)*.35,.17+j%3*.045,Math.cos(j*2.2)*.24,.79+j%3*.18);
+ },'手绘路牌与小花丛');
+ kits.dKitPaws={name:'宠物花园组合',col:0x95b5a0,entries:[['dPawCabin',-1,-1],['dPawGarden',1,0],['dPawStation',-1,0],['dPawBed',0,-1],['dPawTower',1,-1],['dBall',-.5,.5],['dDaisy',-1,1]]};
  // Landscape arrangements are plans, not combined object meshes. Every row is a real editable item.
  kits.dKitCafe={name:'咖啡露台组合',col:0xd2aa83,entries:[['dBistro',0,0],['dChair',-1,0,1],['dChair',1,0,3],['dMenu',-1,1],['dPlanter',1,1],['dPots',0,-1],['umbrella',0,1]]};
  kits.dKitGarden={name:'花园休憩组合',col:0xa6b780,entries:[['dPergola',0,0],['dBirdbath',1,0],['bench',-1,0],['dTrellis',0,-1],['dLavender',-1,-1],['dTulips',1,-1],['dPots',0,1]]};

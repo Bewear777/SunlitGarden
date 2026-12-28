@@ -170,3 +170,101 @@ dialog{background:#264c57;color:#ffe0a1;border:2px solid #aabda8;border-radius:0
 .pet-compact #pet-social-target{max-width:118px;width:auto;font-size:10px;padding:3px 4px}
 .pet-toolbar.targeting:has(#pet-social-target:not([hidden])){max-width:425px;width:min(425px,calc(100% - 135px))}
 @media(max-width:650px){.pet-toolbar.targeting:has(#pet-social-target:not([hidden])){width:calc(100% - 100px);max-width:330px}.pet-compact #pet-social-target{max-width:84px;font-size:9px}}
+
+/* 4.2 · Pet close-ups and first steps */
+#help{color:#ffe8b6;border-color:#c49f67;font-size:12px;padding:8px 11px;background:#385d61;white-space:nowrap;flex-shrink:0}
+#guide{padding:0;width:min(760px,94vw);max-width:94vw;max-height:92dvh;overflow:hidden;border:1px solid #8eafa1;border-radius:12px;background:#214651;box-shadow:0 12px 44px #122a3890;color:#ffe9bd}
+#guide::backdrop{background:#091f2c99;backdrop-filter:blur(4px)}
+.handbook{display:flex;flex-direction:column;max-height:91dvh}
+.handbook>header,.handbook>footer{display:flex;align-items:center;gap:12px;padding:16px 21px;flex-shrink:0}
+.handbook>header{border-bottom:1px solid #72928c66}
+.handbook h2{margin:0 0 1px;font-size:22px;letter-spacing:1px;line-height:1.35;color:#ffe3a3}
+#lesson-progress{font-size:12px;color:#b9d8c6}
+#lesson-bar{width:94px;height:7px;accent-color:#e6c084;margin-top:27px}
+.handbook button,.lesson-chip button,.pet-film button{font:inherit;cursor:pointer;border:none;color:inherit;transition:background .12s}
+.handbook .button,.pet-film button{font-size:13px;padding:9px 14px;background:#335965;border:1px solid #699193;border-radius:6px;color:#e3eedd}
+.handbook button:focus-visible,.pet-film button:focus-visible,.lesson-chip button:focus-visible{outline:2px solid #ffc867;outline-offset:-3px}
+#close-guide{margin-left:auto}
+.lesson-body{display:grid;min-height:0;grid-template-columns:168px minmax(0,1fr);background:#193c47}
+#lesson-menu{overflow:auto;scrollbar-width:thin;padding:8px;display:grid;gap:3px;max-height:min(420px,55dvh);scrollbar-color:#68938d #234852}
+#lesson-menu button{white-space:pre;text-align:left;background:none;border-radius:5px;font-size:14px;color:#bfdbd3;padding:10px 12px;line-height:1.35}
+#lesson-menu button[aria-current=true],#lesson-menu button:hover{background:#376965;color:#ffe4a3}
+#lesson-page{padding:23px 26px;overflow:auto;scrollbar-width:thin;background:#f6efd9;color:#214b50}
+.lesson-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:77px;border-bottom:1px solid #c9c4a8;padding:0 0 12px}
+#lesson-count{font-size:12px;color:#55756a;letter-spacing:.5px}
+#lesson-title{margin:4px 0 0;font-size:23px;line-height:1.35;color:#244a49}
+#lesson-img{object-fit:contain;filter:drop-shadow(0 4px 2px #86694338)}
+#lesson-list{list-style:none;padding:0;counter-reset:step;margin:18px 0}
+#lesson-list li{position:relative;padding-left:34px;margin-bottom:14px;font-size:15px;line-height:1.73}
+#lesson-list li::before{counter-increment:step;content:counter(step);position:absolute;left:0;top:2px;border-radius:50%;background:#437569;color:#fff4d8;text-align:center;width:22px;line-height:22px;font-size:12px;font-weight:700}
+.lesson-note{margin:14px 0 0;padding:10px 12px;border-left:3px solid #cb9555;background:#ebe3c9;color:#715535;font-size:12px;line-height:1.65}
+.handbook>footer{justify-content:flex-start;padding:13px 18px;font-size:14px}
+#lesson-try{margin-left:auto;background:#f5cf89;border-color:#ffe9b9;color:#284849;font-weight:700;min-width:110px}
+#lesson-try:hover{background:#ffe3a7}
+.lesson-chip,.pet-film{position:absolute;display:flex;align-items:center;gap:4px;left:50%;transform:translateX(-50%);border:1px solid #a6c9b3;background:#214853f7;box-shadow:0 3px 8px #18373f40;color:#f1f0d7;border-radius:7px;max-width:calc(100% - 155px);width:max-content;font-size:13px;z-index:6;padding:3px 6px}
+.lesson-chip[hidden],.pet-film[hidden]{display:none!important}
+.lesson-chip{top:12px}
+.lesson-chip button{font-weight:600;background:transparent;color:#ffe1a3;padding:6px;min-height:29px;white-space:nowrap}
+.lesson-chip button:last-child{font-size:19px;color:#c0ddd8;line-height:1}
+.lesson-chip button:hover{background:#356569;border-radius:5px}
+#lesson-pin-text{padding:0 4px;line-height:1.5}
+#lesson-pin-open{border-left:1px solid #71928b}
+.lesson-target{outline:2px solid #ffca75!important;outline-offset:1px}
+.viewport.in-lesson .scene-label{display:none}
+.viewport.in-lesson #pet-toolbar.targeting{top:auto;bottom:40px}
+.pet-film{bottom:42px}
+.pet-film b{padding:0 7px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;max-width:120px;color:#ffe2a0}
+.pet-film button{white-space:nowrap;background:#335e64;padding:7px 10px}
+.tracking-pet #pet-toolbar,.tracking-pet .scene-label,.tracking-pet .stats{display:none}
+#pet-stroke{font-size:11px;padding:4px 6px}
+#pet-toolbar header select{flex:1;min-width:0}
+#pet-toolbar{max-height:calc(100% - 68px);overflow-y:auto;scrollbar-width:thin}
+#pet-toolbar .pet-tools{display:grid;grid-template-columns:repeat(auto-fit,minmax(72px,1fr))}
+#pet-toolbar .pet-tools button{min-height:31px}
+@media(max-width:980px){
+ #help span{display:none}
+ .viewport.lesson-welcome .scene-label{display:none}
+ #help{padding:5px}
+}
+@media(max-width:750px){
+ .top{gap:4px;padding-inline:5px}
+ .top .location{min-width:0}
+ .top .location select{min-width:44px}
+ .top .brand h1{white-space:nowrap}
+ #help{font-size:11px;padding:5px 4px}
+ .handbook>header,.handbook>footer{padding:11px 12px;gap:7px}
+ .handbook h2{font-size:18px}
+ .handbook .button{font-size:12px;padding:8px 10px;min-height:36px}
+ #lesson-try{min-width:77px}
+ #lesson-bar{margin-top:20px;width:62px}
+ .lesson-body{display:flex;flex-direction:column}
+ #lesson-menu{display:flex;flex:none;gap:4px;overflow:auto;padding:6px;scrollbar-width:none;scroll-snap-type:x proximity}
+ #lesson-menu button{font-size:12px;padding:8px;scroll-snap-align:start}
+ #lesson-page{padding:12px 15px}
+ #lesson-img{width:82px;height:56px}
+ .lesson-heading{min-height:54px;padding-bottom:7px}
+ #lesson-title{font-size:19px}
+ #lesson-list{margin:12px 0}
+ #lesson-list li{font-size:14px;margin-bottom:11px;line-height:1.65;padding-left:29px}
+ .lesson-note{font-size:11px;padding:7px 10px}
+ .lesson-chip,.pet-film{max-width:calc(100% - 95px);font-size:11px;padding:3px;gap:2px}
+ .lesson-chip{top:7px}
+ .pet-film{bottom:31px}
+ .pet-film button{font-size:10px;padding:7px 5px}
+ .pet-film b{padding-inline:3px}
+ #pet-stroke{font-size:9px;padding:3px 4px}
+ #pet-toolbar header b{display:none}
+ #pet-toolbar .pet-tools{grid-template-columns:repeat(auto-fit,minmax(57px,1fr))}
+ #pet-toolbar .pet-tools button{min-height:28px}
+}
+@media(max-width:525px){.top .day-pill{padding-inline:2px}.top .brand h1{font-size:12px;letter-spacing:0}.top .gold span{display:none}}
+@media(max-width:430px){.top .brand{display:none}.top .location{flex:1}.top .location select{flex:1}.top .day-pill{margin-left:auto}.top .switch-mode{white-space:nowrap}}
+@media(max-width:359px){.top .day-pill small,.top #quick-background{display:none}#pet-film-name{display:none}#help{font-size:10px}}
+@media(max-height:500px){
+ .handbook>header,.handbook>footer{padding:6px 12px}.handbook h2{display:inline;margin-right:10px;font-size:16px}#lesson-bar{margin-top:0}
+ #lesson-page{padding:9px 14px}.lesson-heading{min-height:42px}#lesson-img{width:64px;height:42px}
+ #lesson-list li{font-size:13px;margin-bottom:8px}#lesson-menu button{padding:7px 10px;font-size:12px}
+ .handbook .button{padding:5px 10px;min-height:31px}
+ .pet-film{bottom:29px}.lesson-chip{top:4px;max-width:calc(100% - 168px)}
+ .lesson-chip button{padding:4px}.viewport.lesson-welcome .scene-label{display:none}
+}

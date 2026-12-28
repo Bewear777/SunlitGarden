@@ -38,6 +38,6 @@ for src in runtime:
 for script in scripts:
     body += "<script>" + script.replace("</script>", r"<\/script>") + "</script>\n"
 body += "<!-- " + read("THREE-LICENSE.txt") + " -->\n</body></html>\n"
-target = root / 'offline' / '晴日小筑-4.1花园伙伴-完全离线版.html'
+target = root / 'offline' / '晴日小筑-4.2爪印花园-完全离线版.html'
 target.write_text(body, encoding="utf-8")
 print(target)

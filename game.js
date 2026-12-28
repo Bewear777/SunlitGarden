@@ -2,6 +2,7 @@
 (() => {
 'use strict';
 const $=id=>document.getElementById(id);
+let handbook;
 let canvas=$('world');const viewport=$('viewport');
 let renderer,soft=false;
 try {renderer=new THREE.WebGLRenderer({canvas,antialias:false,alpha:true,powerPreference:'high-performance'});} catch(e){const fresh=canvas.cloneNode(false);canvas.replaceWith(fresh);canvas=fresh;renderer=canvasRenderer(canvas);soft=true;}
@@ -324,10 +325,11 @@ function modularDemo(key){
  return {day:1,harvest:0,objects:o};
 }
 function getWorld(key){return normalizeWorld(saved.worlds[key]||(saved.worlds[key]=starter(key)),key)}
-function persist(show=false){saved.current=current;saved.savedAt=new Date().toISOString();try{localStorage.setItem(SAVE_KEY,JSON.stringify(saved));$('save-status').textContent='已自动保存';if(show)notice('已保存所有场景、农场、宠物和季节。')}catch(e){$('save-status').textContent='存档失败 · 请导出';if(show)notice('浏览器禁止本地保存，请导出存档。');}}
+function persist(show=false){saved.current=current;saved.savedAt=new Date().toISOString();try{localStorage.setItem(SAVE_KEY,JSON.stringify(saved));$('save-status').textContent='已自动保存';if(show){handbook?.finish('save');notice('已保存所有场景、农场、宠物和季节。')}}catch(e){$('save-status').textContent='存档失败 · 请导出';if(show)notice('浏览器禁止本地保存，请导出存档。');}}
 function exportSave(){persist();const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(saved,null,2)],{type:'application/json'}));a.download='晴日小筑-存档-'+new Date().toISOString().slice(0,10)+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);notice('已导出全部场景存档。')}
 async function importSave(file){if(!file)return;try{if(file.size>5*1024*1024)throw Error('存档过大');const v=JSON.parse(await file.text());if(!validSave(v))throw Error('存档格式无效');if(!confirm('导入会替换当前所有场景进度，建议先导出备份。确定继续？'))return;saved=v;saved.version=2;stacks={};switchBiome(validPlotKey(v.current)?v.current:'builderLake');notice('已恢复备份存档。');}catch(e){notice('导入失败：'+e.message)}finally{$('import-file').value=''}}
 function settleCare(action,pet){
+ handbook?.finish('pet');
  // Reward only after the on-scene animal performs the action.
  if(action==='feed'){
   const food=Object.keys(state.inventory).find(id=>state.inventory[id]>0&&CROPS[id]);
@@ -345,27 +347,122 @@ const petRoot=group(),petPropRoot=group();scene.add(petRoot,petPropRoot);
 const pondRuntime=pondKit.createRuntime({scene,getState:()=>state,record,persist,notice,selectAsset:id=>{category='nature';$('asset-search').value='';selectAsset(id);renderCatalog()},refresh,dirty:()=>{dirty=true},focus:row=>{setMode('view');center.set(row.x,.14,row.z);zoom=3;elevation=.66;resize()}});
 const petActors=new Map();let petAction='move',petTask=null,petTick=0,petSerial=0,petTargeting=false,petSocial=null,nextPetSocial=0;
 const petTools={move:['移动','点场景选择位置，伙伴会找附近能走到的地方'],feed:['喂食','点场景放置食物，伙伴自动走向附近合适位置'],wand:['逗猫棒','点场景挥动逗猫棒，小猫会追来扑抓'],ball:['滚球','点场景放置小球，伙伴会跑去玩'],brush:['抚摸梳毛','点场景放置梳子，伙伴走来享受梳毛'],scratch:['逗鸡','点场景摆下啄食玩具，小鸡会走来啄食'],social:['伙伴打闹','点另一只宠物，或从右边选择名字，一起玩耍']};
-function petCellAllowed(x,z,pet=state.pet,ignore=null,staticOnly=false,clearance=1){
- const radius=PETS[pet.kind].radius*clearance;
- if(Math.abs(x)>7||Math.abs(z)>7||(isLakeWorld(current)&&z>=state.shoreZ-radius-.08))return false;
- // Floors are traversable; walls are physical edges rather than entire blocked tiles.
- if(state.objects.some(o=>{
-   if(o.l!==0)return false;const a=items.get(o.id);if(!a)return false;const slot=a.slot;
-   if(slot==='pond'||o.id==='fishPond')return Math.hypot(o.x-x,o.z-z)<.96+radius*.55;
-   if(o.id==='pond'||o.id==='dLilyPond')return Math.hypot(o.x-x,o.z-z)<.54+radius*.55;
-   if(slot==='floor')return o.id==='dRetaining'&&Math.abs(o.x-x)<=.56&&Math.abs(o.z-z)<=.56;
-   if(slot==='facade'||slot==='roof'||slot==='roofDecor'||slot==='roofEdge')return false;
-   if(slot==='wall'){if(o.id==='bOpenDoor'&&radius<.45)return false;const cx=o.x+Math.sin(o.r)*.5,cz=o.z+Math.cos(o.r)*.5,px=x-cx,pz=z-cz;
-    const along=Math.abs(px*Math.cos(o.r)-pz*Math.sin(o.r)),across=Math.abs(px*Math.sin(o.r)+pz*Math.cos(o.r));
-    return along<.52+radius*.55&&across<radius*.55+.08;
-   }
-   if(slot==='house'||slot==='store')return Math.abs(o.x-x)<=2.2+radius&&Math.abs(o.z-z)<=1.3+radius;
-   // Flat paths, soil or low grass are walkable. Tiny decorations do not block an entire cell.
-   if(slot==='soil'||slot==='crop'||['woodpath','dBridge','dGravel'].includes(o.id))return false;
-   return Math.hypot(o.x-x,o.z-z)<(slot==='micro'?.09:.29)+radius*.55;
- }))return false;
- if(!staticOnly)for(const actor of petActors.values())if(actor.pet!==pet&&actor.pet!==ignore&&Math.hypot(actor.rig.root.position.x-x,actor.rig.root.position.z-z)<(radius+PETS[actor.pet.kind].radius)*.78)return false;
- return true;
+const petField=window.SunlitPets.field(THREE);
+// A moving close-up with manual orbit and zoom. Restore the player's previous
+// camera when they leave. This is purely a view, independent of walk/park state.
+let petCamera=null;
+function stopPetCamera(restore=true){
+ if(!petCamera)return;
+ if(restore){center.copy(petCamera.center);zoom=petCamera.zoom;elevation=petCamera.elevation;azimuth=petCamera.azimuth}
+ petCamera=null;$('pet-focus').textContent='跟拍';$('pet-focus').setAttribute('aria-pressed','false');
+ $('pet-film').hidden=true;$('viewport').classList.remove('tracking-pet');
+ if(restore)resize()
+}
+function followPet(actor,dt,force=false){
+ const p=actor.rig.root.position;
+ const h=PETS[actor.pet.kind].height;
+ const weight=force?1:1-Math.exp(-dt*12);
+ const z=actor.rig.legs.length===2?.015:0;
+ center.x+=(p.x-center.x)*weight;center.y+=(p.y+h*.48-center.y)*weight;center.z+=(p.z+z-center.z)*weight;
+ cameraUpdate()
+}
+function togglePetCamera(){
+ if(petCamera){stopPetCamera();return}
+ const a=petActors.get(state.pet.id);if(!a){notice('先为这只伙伴腾出活动空间。');return}
+ setPetTargeting(false);
+ petCamera={center:center.clone(),azimuth,elevation,zoom};
+ const h=PETS[a.pet.kind].height,span=isLakeWorld(current)?12.2:activeBackdrop(current)==='harbor'?19.5:22;
+ zoom=span/(h*2.32+.59);azimuth=a.rig.root.rotation.y+.78;elevation=.285;
+ $('pet-focus').textContent='退出';$('pet-focus').setAttribute('aria-pressed','true');
+ $('viewport').classList.add('tracking-pet');$('pet-film').hidden=false;
+ $('pet-film-name').textContent=a.pet.name;
+ followPet(a,0,true);handbook?.finish('pet');resize();notice('跟拍中 · 拖动旋转，双指缩放，轻点伙伴摸摸头')
+}
+function strokePet(){
+ const a=petActors.get(state.pet.id);if(!a||a.stroke)return;
+ clearPetTask();clearPetSocial();record();a.path=[];handbook?.finish('pet');a.stroke=1.65;a.pauseUntil=performance.now()+3600;
+ a.pet.joy=Math.min(100,a.pet.joy+5);a.pet.bond=Math.min(100,a.pet.bond+1);
+ a.pet.x=a.rig.root.position.x;a.pet.z=a.rig.root.position.z;a.pet.angle=a.rig.root.rotation.y;
+ updateLifeUI();persist();notice(a.pet.name+' 舒服地眯起了眼睛 · 亲密度 +1');dirty=true;
+}
+function petSpace(pet,feeding=false){
+ const spec=PETS[pet.kind];
+ return feeding||petTask?.id===pet.id&&petTask.action==='feed'&&petTask.phase==='interact'?spec.grazing:spec.clearance
+}
+function petCellAllowed(x,z,pet=state.pet,ignore=null,staticOnly=false,clearance=1,feeding=false){
+ const radius=clearance<1?clearance:petSpace(pet,feeding);
+ if(!petField.allows(x,z,radius,clearance<1?.39:PETS[pet.kind].height))return false;
+ if(!staticOnly&&petTask&&petTask.id!==pet.id&&petTask.action!=='move'){
+  const p=petTask.prop.root.position;
+  if((x-p.x)**2+(z-p.z)**2<(radius+.29)**2)return false
+ }
+ if(!staticOnly)for(const actor of petActors.values()){
+  if(actor.pet===pet||actor.pet===ignore)continue;
+  const p=actor.rig.root.position,limit=radius+petSpace(actor.pet)+.025;
+  if((x-p.x)**2+(z-p.z)**2<limit*limit)return false
+ }
+ return true
+}
+function petPlan(actor,target,action){
+ const {pet}=actor,walk=(x,z)=>petCellAllowed(x,z,pet);
+ const goal=action==='feed'?(x,z)=>petCellAllowed(x,z,pet,null,false,1,true):walk;
+ const propRadius=action==='wand'?.41:action==='ball'?.28:action==='brush'?.36:.30;
+ return window.SunlitPets.planInteraction(actor.rig.root.position,target,pet.kind,action,walk,goal,(x,z)=>petCellAllowed(x,z,pet,null,false,propRadius));
+}
+// Sample both the ground and the raised walkable surfaces under each actual foot.
+function posePet(actor,time,action='idle',phase=0,walking=false){
+ const {rig,feet}=actor,p=rig.root.position,angle=rig.root.rotation.y,s=Math.sin(angle),c=Math.cos(angle);
+ p.y=petField.height(p.x,p.z);
+ const sample=(l,stride)=>{
+  const z=l.z+stride+.016;
+  return petField.height(p.x+c*l.x+s*z,p.z-s*l.x+c*z,Math.min(.075,l.sole*1.35))-p.y;
+ };
+ feet.mean=0;
+ for(let i=0;i<rig.legs.length;i++){
+  const l=rig.legs[i],h=sample(l,walking?l.step||0:0);
+  feet[i]=h;feet.mean+=h/rig.legs.length
+ }
+ animalKit.animate(rig,time,action,phase,walking,actor.travel,feet);
+ let diff=false;
+ for(let i=0;i<rig.legs.length;i++){
+  const l=rig.legs[i],h=sample(l,l.step);
+  if(h!==feet[i]){feet.mean+=(h-feet[i])/rig.legs.length;feet[i]=h;diff=true}
+ }
+ if(diff)animalKit.animate(rig,time,action,phase,walking,actor.travel,feet)
+}
+function movePetStep(actor,dt,task,socialActor,t){
+ const {rig,pet}=actor,pos=rig.root.position,tar=actor.path[0];
+ const dx=tar.x-pos.x,dz=tar.z-pos.z,d=Math.hypot(dx,dz);
+ const speed=PETS[pet.kind].speed*(socialActor||task&&['ball','wand'].includes(task.action)?1.18:1);
+ const heading=Math.atan2(dx,dz),diff=heading-rig.root.rotation.y;
+ const turn=Math.atan2(Math.sin(diff),Math.cos(diff)),limit=dt*7.5;
+ if(d>.001)rig.root.rotation.y+=THREE.MathUtils.clamp(turn,-limit,limit);
+ if(d>.001&&Math.abs(turn)>limit+.24)return false;
+ const step=Math.min(d,dt*speed),to=step>=d?tar:{x:pos.x+dx/d*step,z:pos.z+dz/d*step};
+ const ok=window.SunlitPets.segment(pos,to,actor.walkable);
+ if(ok){
+  actor.wait=0;pos.x=to.x;pos.z=to.z;actor.travel+=step;
+  if(step>=d){
+   actor.path.shift();
+   if(!actor.path.length){pet.x=pos.x;pet.z=pos.z;pet.angle=rig.root.rotation.y}
+  }
+  return step>.0001
+ }
+ // Wait briefly for passing animals, then plan again from the actual position.
+ actor.wait+=dt;
+ if(actor.wait<.38)return false;
+ actor.wait=0;actor.path=[];
+ if(task){
+  const plan=task.retries++<3&&petPlan(actor,task.request,task.action);
+  if(plan){actor.path=plan.path;task.goal=plan.goal;task.prop.root.position.set(plan.prop.x,petField.height(plan.prop.x,plan.prop.z),plan.prop.z)}
+  else{clearPetTask();notice('前面暂时走不通，试试另一块空地。')}
+ }else if(socialActor){
+  const partner=petActors.get(petSocial.b);
+  const target=partner?.rig.root.position;
+  if(actor!==partner&&target&&petSocial.retries++<2)actor.path=window.SunlitPets.route(pos,petSocial.goal,actor.walkable)||[];
+  if(!actor.path.length)clearPetSocial()
+ }else actor.pauseUntil=t+1100+Math.random()*800;
+ return false
 }
 function nearestPetCell(px,pz,pet){let best=null,dist=Infinity;for(let ix=-14;ix<=14;ix++)for(let iz=-14;iz<=14;iz++){
  const x=ix/2,z=iz/2,d=(x-px)**2+(z-pz)**2;if(d<dist&&petCellAllowed(x,z,pet)){dist=d;best={x,z}}}return best}
@@ -377,33 +474,39 @@ function clearPetSocial(){
  petSocial=null;nextPetSocial=performance.now()+7500;dirty=true;
 }
 function clearPetTask(){
- if(petTask){const actor=petActors.get(petTask.id);if(actor){actor.path=[];const p=actor.rig.root.position;actor.pet.x=p.x;actor.pet.z=p.z;actor.pet.angle=actor.rig.root.rotation.y;}petPropRoot.remove(petTask.prop.root);disposePetUnique(petTask.prop.root);petTask=null;}
+ if(petTask){const actor=petActors.get(petTask.id);if(actor){actor.path=[];actor.wait=0;actor.pauseUntil=performance.now()+1800;const p=actor.rig.root.position;actor.pet.x=p.x;actor.pet.z=p.z;actor.pet.angle=actor.rig.root.rotation.y;}petPropRoot.remove(petTask.prop.root);disposePetUnique(petTask.prop.root);petTask=null;}
  dirty=true;
 }
 function addPetActor(pet,i=0){
- const target=pet.x!==null&&pet.z!==null&&petCellAllowed(pet.x,pet.z,pet)?{x:pet.x,z:pet.z}:nearestPetCell(i%2?2.6:-2.8,Math.min(5,2+Math.floor(i/2)*.75),pet);
+ const savedPosition=pet.x!==null&&pet.z!==null;
+ const target=savedPosition&&petCellAllowed(pet.x,pet.z,pet)?{x:pet.x,z:pet.z}:
+  nearestPetCell(savedPosition?pet.x:i%2?2.6:-2.8,savedPosition?pet.z:Math.min(5,2+Math.floor(i/2)*.75),pet);
  if(!target)return false;
  const rig=animalKit.make(pet.kind);pet.x=target.x;pet.z=target.z;rig.root.position.set(target.x,.015,target.z);rig.root.rotation.y=pet.angle;
  rig.root.userData.petId=pet.id;rig.root.traverse(m=>{m.userData.petId=pet.id});petRoot.add(rig.root);
- petActors.set(pet.id,{pet,rig,path:[],pauseUntil:performance.now()+2000+i*760,stay:!!pet.parked});return true;
+ const actor={pet,rig,path:[],travel:0,feet:[],wait:0,walkable:(x,z)=>petCellAllowed(x,z,pet),
+  pauseUntil:performance.now()+2000+i*760,stay:!!pet.parked};
+ petActors.set(pet.id,actor);posePet(actor,0);return true;
 }
 function refreshPet(){
+ stopPetCamera();
  clearPetTask();clearPetSocial();
  for(const actor of petActors.values()){petRoot.remove(actor.rig.root);disposePetUnique(actor.rig.root)}petActors.clear();
  allPets().forEach((pet,i)=>addPetActor(pet,i));
  petTick=0;renderPetUI();dirty=true;
 }
 function adoptPet(kind){
+ stopPetCamera();
  if(!Object.hasOwn(PETS,kind))return;
  clearPetTask();clearPetSocial();record();const pet=defaultPet(kind),base=pet.name,used=new Set(allPets().map(p=>p.name));let n=2;
  while(used.has(pet.name))pet.name=base+' '+n++;
  state.otherPets.push(state.pet);state.pet=pet;
  // Add only the new pet; existing animals stay in their current locations.
  const visible=addPetActor(pet,allPets().length-1);updateLifeUI();persist();dirty=true;
- notice(visible?'欢迎新伙伴 '+pet.name+' · 共 '+allPets().length+' 只':'已领养 '+pet.name+'，当前地块太拥挤；腾出空地后即可出现');
+ handbook?.finish('pet');notice(visible?'欢迎新伙伴 '+pet.name+' · 共 '+allPets().length+' 只':'已领养 '+pet.name+'，当前地块太拥挤；腾出空地后即可出现');
 }
 function selectPet(id){
- if(state.pet.id===id)return;
+ if(state.pet.id===id)return;stopPetCamera();
  const ix=state.otherPets.findIndex(p=>p.id===id);if(ix<0)return;
  clearPetTask();clearPetSocial();record();const next=state.otherPets[ix];state.otherPets[ix]=state.pet;state.pet=next;
  if(petAction==='wand'&&next.kind!=='cat'||petAction==='scratch'&&next.kind!=='chicken'||petAction==='ball'&&!['cat','dog','rabbit','panda'].includes(next.kind))petAction=PETS[next.kind].toy;
@@ -423,6 +526,7 @@ function renderPetUI(){
  document.querySelectorAll('[data-pet-action]').forEach(b=>{let a=b.dataset.petAction;b.classList.toggle('active',a===petAction);b.setAttribute('aria-pressed',String(a===petAction));b.hidden=a==='wand'&&p.kind!=='cat'||a==='scratch'&&p.kind!=='chicken'||a==='ball'&&!['cat','dog','rabbit','panda'].includes(p.kind)||a==='social'&&total<2});
 }
 function setPetAction(action,enter=true){
+ stopPetCamera();
  if(action==='wand'&&state.pet.kind!=='cat')action=PETS[state.pet.kind].toy;
  if(action==='ball'&&!['cat','dog','rabbit','panda'].includes(state.pet.kind))action=PETS[state.pet.kind].toy;
  if(action==='scratch'&&state.pet.kind!=='chicken')action=PETS[state.pet.kind].toy;
@@ -437,15 +541,13 @@ function launchPetTask(x,z){
  if(!actor){addPetActor(pet);actor=petActors.get(pet.id);}
  if(!actor){notice('这位伙伴暂时找不到能站立的位置，请移动少量家具。');return}
  if(petAction==='social'){notice('请直接点击另一只宠物，让它们一起玩耍。');return}
- const from=actor.rig.root.position,walkable=(x,z)=>petCellAllowed(x,z,pet,null,true),
- open=(x,z)=>petCellAllowed(x,z,pet),safeProp=(x,z)=>petCellAllowed(x,z,pet,null,true,.15);
- const plan=window.SunlitPets.planInteraction(from,{x,z},pet.kind,petAction,walkable,open,safeProp);
+ const plan=petPlan(actor,{x,z},petAction);
  if(!plan){notice('伙伴暂时被建筑围住，请打开通道或先搬开邻近物品。');return}
  clearPetTask();clearPetSocial();record();
  // Precise reachable ground target even if the click landed on furniture, wall or water.
- const prop=animalKit.prop(petAction,PETS[pet.kind].food);prop.root.position.set(plan.prop.x,.015,plan.prop.z);petPropRoot.add(prop.root);
- actor.path=plan.path;actor.pauseUntil=Infinity;actor.stay=petAction==='move';pet.parked=actor.stay;
- petTask={serial:++petSerial,id:pet.id,prop,action:petAction,phase:'walk',elapsed:0,duration:petAction==='move'?.45:petAction==='feed'?2.3:2.7,goal:plan.goal,retries:0};
+ const prop=animalKit.prop(petAction,PETS[pet.kind].food);prop.root.position.set(plan.prop.x,petField.height(plan.prop.x,plan.prop.z),plan.prop.z);petPropRoot.add(prop.root);
+ actor.stroke=0;actor.path=plan.path;actor.pauseUntil=Infinity;actor.stay=petAction==='move';pet.parked=actor.stay;
+ petTask={request:{x,z},serial:++petSerial,id:pet.id,prop,action:petAction,phase:'walk',elapsed:0,duration:petAction==='move'?.45:petAction==='feed'?2.3:2.7,goal:plan.goal,retries:0};
  persist();notice(pet.name+(petAction==='move'?' 正在走向选定位置':petAction==='feed'?' 往食物走来':' 对玩具感兴趣，正在走来')+(plan.adjusted?' · 已自动调整到附近可达空地':''));dirty=true;
 }
 function petHit(e){
@@ -453,30 +555,40 @@ function petHit(e){
  const hit=ray.intersectObjects(petRoot.children,true).find(v=>v.object.visible);
  if(hit){const id=hit.object.userData.petId;if(id){
   if(petTargeting&&petAction==='social'){if(id===state.pet.id){notice('请选择另一只宠物。');return true}startPetSocial(state.pet.id,id,true);return true;}
-  if(!petTargeting){selectPet(id);return true}
+  if(!petTargeting){if(id===state.pet.id)strokePet();else selectPet(id);return true}
  }}
  return false;
 }
 function startPetSocial(aId,bId,manual=false){
  const a=petActors.get(aId),b=petActors.get(bId);if(!a||!b||a===b)return false;
- const reach={cat:.49,dog:.51,rabbit:.46,chicken:.42,sheep:.64,cow:.76,horse:.89,deer:.75,panda:.66,capybara:.76};const A=a.rig.root.position,B=b.rig.root.position,gap=reach[a.pet.kind]+reach[b.pet.kind]+.06;
+ const A=a.rig.root.position,B=b.rig.root.position,gap=petSpace(a.pet)+petSpace(b.pet)+.045;
  const d=Math.hypot(A.x-B.x,A.z-B.z)||.01;
  if(!manual&&(!(!a.stay&&!b.stay&&!a.path.length&&!b.path.length)||d>2.65||d<.3||petTask||petSocial))return false;
- const walkable=(x,z)=>petCellAllowed(x,z,a.pet,b.pet,true),open=(x,z)=>petCellAllowed(x,z,a.pet,b.pet),
- plan=window.SunlitPets.planInteraction(A,{x:B.x,z:B.z,distance:gap},a.pet.kind,'social',walkable,(x,z)=>open(x,z)&&Math.hypot(x-B.x,z-B.z)>=gap*.84);
+ const walkable=a.walkable,near=(x,z)=>walkable(x,z)&&Math.hypot(x-B.x,z-B.z)>=gap-.015&&
+  window.SunlitPets.segment({x,z},B,(x,z)=>petField.allows(x,z,.13,.62));
+ const plan=window.SunlitPets.planInteraction(A,{x:B.x,z:B.z,distance:gap},a.pet.kind,'social',walkable,near);
  if(!plan||Math.hypot(plan.goal.x-B.x,plan.goal.z-B.z)<gap*.65){if(manual)notice('两位伙伴之间有障碍，请先移动其中一位到附近。');return false}
  if(manual){clearPetTask();clearPetSocial();record();}
- a.path=plan.path;b.path=[];a.pauseUntil=b.pauseUntil=Infinity;petSocial={a:aId,b:bId,phase:'approach',time:0,manual,goal:plan.goal};dirty=true;
+ a.stroke=b.stroke=0;a.path=plan.path;b.path=[];a.pauseUntil=b.pauseUntil=Infinity;petSocial={a:aId,b:bId,phase:'approach',time:0,manual,goal:plan.goal,retries:0};dirty=true;
  if(manual)notice(a.pet.name+' 正去找 '+b.pet.name+' 一起玩');return true;
 }
 function maybePetSocial(t){
  if(t<nextPetSocial||petTask||petSocial)return;
- nextPetSocial=t+7000+Math.random()*5500;const actors=[...petActors.values()].filter(a=>!a.stay&&!a.path.length);
+ nextPetSocial=t+7000+Math.random()*5500;const actors=[...petActors.values()].filter(a=>!a.stay&&!a.path.length&&!a.stroke&&a.pauseUntil<t);
  // Idle pairs are chosen by proximity; there is never teleporting through a wall.
  actors.sort(()=>Math.random()-.5);
  for(let i=0;i<actors.length;i++)for(let j=i+1;j<actors.length;j++)if(startPetSocial(actors[i].pet.id,actors[j].pet.id,false))return;
 }
 function syncPetActors(){
+ if(petTask){
+  const q=petTask.prop.root.position;
+  if(!petField.allows(q.x,q.z,petTask.action==='move'?.06:.30,.35))clearPetTask();
+  else q.y=petField.height(q.x,q.z)
+ }
+ if(petSocial){
+  const a=petActors.get(petSocial.a),b=petActors.get(petSocial.b);
+  if(!a||!b||!window.SunlitPets.segment(petSocial.goal,b.rig.root.position,(x,z)=>petField.allows(x,z,.13,.62)))clearPetSocial()
+ }
  for(const actor of petActors.values()){
   const p=actor.rig.root.position;
   if(!petCellAllowed(p.x,p.z,actor.pet,null,true)){
@@ -486,31 +598,24 @@ function syncPetActors(){
  allPets().forEach((pet,i)=>{if(!petActors.has(pet.id))addPetActor(pet,i)});
 }
 function animatePet(t){
- if(!petActors.size)return;
- const dt=Math.min(.40,Math.max(0,(t-petTick)/1000||0));petTick=t;maybePetSocial(t);
+ if(!petActors.size){stopPetCamera();return}
+ const dt=petTick?Math.min(.24,Math.max(0,(t-petTick)/1000||0)):0;petTick=t;maybePetSocial(t);
  const social=petSocial,socA=social&&petActors.get(social.a),socB=social&&petActors.get(social.b);
  if(social&&(!socA||!socB))clearPetSocial();
  for(const actor of petActors.values()){
   const {pet,rig}=actor,task=petTask?.id===pet.id?petTask:null,socialActor=petSocial&&(petSocial.a===pet.id||petSocial.b===pet.id);
   let action=task?task.action:socialActor&&petSocial.phase==='play'?'social':'idle',walking=false;
-  if(actor.path.length){
-   const pos=rig.root.position,tar=actor.path[0],dx=tar.x-pos.x,dz=tar.z-pos.z,d=Math.hypot(dx,dz);
-   if(d<.035){pos.x=tar.x;pos.z=tar.z;actor.path.shift();if(!actor.path.length&&!task){pet.x=pos.x;pet.z=pos.z;pet.angle=rig.root.rotation.y;}}
-   else{
-    const running=task&&(action==='ball'||action==='wand'),step=Math.min(d,dt*PETS[pet.kind].speed*(running||socialActor?1.18:1)),nx=pos.x+dx/d*step,nz=pos.z+dz/d*step;
-    // Other moving pets are a soft obstacle; don't cancel a user interaction just because
-    // an animal wandered past. Geometry / water remain hard obstacles.
-    if(petCellAllowed(nx,nz,pet,null,true)||step===0){pos.x=nx;pos.z=nz;rig.root.rotation.y=Math.atan2(dx,dz);walking=true;}
-    else{
-     actor.path=[];
-     if(task&&task.retries++<1){const plan=window.SunlitPets.planInteraction(pos,task.prop.root.position,pet.kind,action,(x,z)=>petCellAllowed(x,z,pet,null,true),(x,z)=>petCellAllowed(x,z,pet),(x,z)=>petCellAllowed(x,z,pet,null,true,.15));if(plan){actor.path=plan.path;task.goal=plan.goal;task.prop.root.position.set(plan.prop.x,.015,plan.prop.z);walking=true;}}
-     if(task&&!walking){clearPetTask();notice('前方新增了障碍，点击场景重新选择位置吧。');}
-     if(socialActor&&!walking)clearPetSocial();
-    }
-   }
-  }
+  if(actor.path.length)walking=movePetStep(actor,dt,task,socialActor,t);
   if(task&&petTask===task){
-   if(!actor.path.length&&!walking&&task.phase==='walk'){task.phase='interact';task.elapsed=0;
+   if(!actor.path.length&&!walking&&task.phase==='walk'){
+    const p=rig.root.position,q=task.prop.root.position;
+    if(action==='feed'&&!petCellAllowed(p.x,p.z,pet,null,false,1,true)||
+       action!=='move'&&!petCellAllowed(q.x,q.z,pet,null,false,.28)){
+     const plan=task.retries++<3&&petPlan(actor,task.request,action);
+     if(!plan){clearPetTask();notice('这边太挤了，换个地方互动吧。');continue}
+     actor.path=plan.path;task.goal=plan.goal;task.prop.root.position.set(plan.prop.x,petField.height(plan.prop.x,plan.prop.z),plan.prop.z);continue
+    }
+    task.phase='interact';task.elapsed=0;
     const dx=task.prop.root.position.x-rig.root.position.x,dz=task.prop.root.position.z-rig.root.position.z;
     if(Math.hypot(dx,dz)>.03)rig.root.rotation.y=Math.atan2(dx,dz);
    }
@@ -523,15 +628,21 @@ function animatePet(t){
      clearPetTask();actor.pauseUntil=t+5000;
     }
    }
-   if(petTask===task)animalKit.animateProp(task.prop,t*.001,Math.min(1,task.elapsed/task.duration),walking,rig);
+   if(petTask===task)animalKit.animateProp(task.prop,t*.001,Math.min(1,task.elapsed/task.duration),task.phase==='walk',rig);
   }else if(!socialActor&&!actor.path.length&&!actor.stay&&t>actor.pauseUntil){
-   const tar=randomPetCell(pet);if(tar)actor.path=window.SunlitPets.route(rig.root.position,tar,(x,z)=>petCellAllowed(x,z,pet,null,true))||[];
+   const tar=randomPetCell(pet);if(tar)actor.path=window.SunlitPets.route(rig.root.position,tar,actor.walkable)||[];
    actor.pauseUntil=t+4500+Math.random()*3000;
   }
-  animalKit.animate(rig,t*.001+(socialActor&&socB===actor?.37:0),task&&petTask===task?action:socialActor&&petSocial?.phase==='play'?'social':'idle',task?.phase==='interact'?task.elapsed/task.duration:socialActor&&petSocial?.phase==='play'?Math.min(1,petSocial.time/4):0,walking);
+  if(actor.stroke>0){
+   actor.stroke=Math.max(0,actor.stroke-dt);
+   posePet(actor,t*.001,'brush',1-actor.stroke/1.65,false)
+  }else posePet(actor,t*.001+(socialActor&&socB===actor?.37:0),task&&petTask===task&&task.phase==='interact'?action:socialActor&&petSocial?.phase==='play'?'social':'idle',task?.phase==='interact'?task.elapsed/task.duration:socialActor&&petSocial?.phase==='play'?Math.min(1,petSocial.time/4):0,walking);
+ }
+ if(petCamera){
+  const actor=petActors.get(state.pet.id);if(actor)followPet(actor,dt);else stopPetCamera()
  }
  if(social&&social===petSocial&&socA&&socB){
-  if(social.phase==='approach'&&!socA.path.length&&!socB.path.length){const a=socA.rig.root.position,b=socB.rig.root.position;const d=Math.hypot(a.x-b.x,a.z-b.z),limit=PETS[socA.pet.kind].radius+PETS[socB.pet.kind].radius+1;
+  if(social.phase==='approach'&&!socA.path.length&&!socB.path.length){const a=socA.rig.root.position,b=socB.rig.root.position;const d=Math.hypot(a.x-b.x,a.z-b.z),limit=petSpace(socA.pet)+petSpace(socB.pet)+.74;
    if(d>limit){clearPetSocial();if(social.manual)notice('伙伴距离太远，请把它们移动到附近。');}
    else{socA.rig.root.rotation.y=Math.atan2(b.x-a.x,b.z-a.z);socB.rig.root.rotation.y=Math.atan2(a.x-b.x,a.z-b.z);social.phase='play';social.time=0;if(social.manual)notice(socA.pet.name+' 和 '+socB.pet.name+' 正在开心打闹！');}
   }
@@ -638,7 +749,8 @@ for(const o of state.objects){
  attachModel(o);const newM=models.get(o.uid);if(newM)newM.userData.signature=sig;
 }
 for(const [uid,m] of previous)if(!active.has(uid)){buildRoot.remove(m);m.traverse(n=>{if(n.geometry?.type==='ExtrudeGeometry'||n.userData.ownGeometry)n.geometry.dispose()});models.delete(uid)}
-updateBuildLayer();pondRuntime.sync(state.objects,models,current);seasonalVisual();environment.setWeather(state.weather);atmosphereLamps(state.weather);if(petActors.size&&[...petActors.values()].every(a=>allPets().includes(a.pet)))syncPetActors();updateLifeUI();$('build-count').textContent=state.objects.filter(o=>!['crop','soil'].includes(items.get(o.id)?.slot)).length;$('crop-count').textContent=state.objects.filter(o=>items.get(o.id)?.slot==='crop').length;$('harvest-count').textContent=state.harvest;$('day').textContent='第 '+state.day+' 天';let s=stacks[current];$('undo').disabled=!s?.undo.length;$('redo').disabled=!s?.redo.length}
+petField.rebuild(state.objects,models,items,isLakeWorld(current)?state.shoreZ:null,activeBackdrop(current)==='harbor',root);
+updateBuildLayer();pondRuntime.sync(state.objects,models,current);seasonalVisual();environment.setWeather(state.weather);atmosphereLamps(state.weather);if([...petActors.values()].every(a=>allPets().includes(a.pet)))syncPetActors();updateLifeUI();$('build-count').textContent=state.objects.filter(o=>!['crop','soil'].includes(items.get(o.id)?.slot)).length;$('crop-count').textContent=state.objects.filter(o=>items.get(o.id)?.slot==='crop').length;$('harvest-count').textContent=state.harvest;$('day').textContent='第 '+state.day+' 天';let s=stacks[current];$('undo').disabled=!s?.undo.length;$('redo').disabled=!s?.redo.length}
 function updatePlotUI(){
  renderCatalog();
  $('scene-title').textContent=state.title;
@@ -650,7 +762,7 @@ function renderPlotList(){
  const keys=['builderLake',...Object.keys(saved.worlds).filter(k=>k!=='builderLake'&&!isExample(k))];for(let k of [...new Set(keys)]){let o=document.createElement('option');o.value=k;o.textContent=saved.worlds[k]?.title||defaultPlotTitle(k);own.append(o)}el.append(own);
  const examples=document.createElement('optgroup');examples.label='原创可编辑样板';for(let k of Object.keys(biomes).filter(isExample)){let o=document.createElement('option');o.value=k;o.textContent=saved.worlds[k]?.title||biomes[k].name;examples.append(o)}el.append(examples);el.value=current;
 }
-function switchBiome(key){cancelRelocation();if(!validPlotKey(key))key='builderLake';ghostRoot.visible=false;current=key;state=getWorld(key);renderPlotList();terrain(key);applyWeather(state.weather,false);refresh();refreshPet();updatePlotUI();persist();resetCamera()}
+function switchBiome(key){handbook?.leave();cancelRelocation();if(!validPlotKey(key))key='builderLake';ghostRoot.visible=false;current=key;state=getWorld(key);renderPlotList();terrain(key);applyWeather(state.weather,false);refresh();refreshPet();updatePlotUI();persist();resetCamera()}
 function changeBackground(key){
  cancelRelocation();if(!themes.includes(key)||state.background===key)return;
  record();state.background=key;
@@ -737,8 +849,8 @@ function renderFlowerShop(focusId){
   const price=document.createElement('div');price.className='shop-price';price.textContent=shopCostText(r.cost);
   const info=document.createElement('small');info.className='shop-stock';info.textContent=q.owned?'已拥有 · 可重复摆放':q.ok?'收获充足 · 可以兑换':'还缺 '+shopCostText(q.missing);
   const action=document.createElement('button');action.className='button '+(q.ok||q.owned?'gold':'');action.type='button';action.disabled=!q.ok&&!q.owned;action.textContent=q.owned?'去摆放':q.ok?'兑换解锁':'收获不足';action.setAttribute('aria-label',action.textContent+' '+r.name);action.onclick=()=>{
-   if(!flowerShop.unlocked(state,r.id)){const check=flowerShop.quote(state,r.id);if(!check.ok){$('flower-shop-status').textContent='收获不足，请先种植和收获。';renderFlowerShop();return}record();if(!flowerShop.exchange(state,r.id))return;persist();updateLifeUI();$('flower-shop-status').textContent='兑换成功！已解锁 '+r.name+'，可不限次数摆放，可撤销本次兑换。';renderCatalog();renderFlowerShop(r.id);return}
-   $('flower-shop-dialog').close();category='boutique';$('asset-search').value='';selectAsset(r.id);renderCatalog();
+   if(!flowerShop.unlocked(state,r.id)){const check=flowerShop.quote(state,r.id);if(!check.ok){$('flower-shop-status').textContent='收获不足，请先种植和收获。';renderFlowerShop();return}record();if(!flowerShop.exchange(state,r.id))return;handbook?.finish('shop');persist();updateLifeUI();$('flower-shop-status').textContent='兑换成功！已解锁 '+r.name+'，可不限次数摆放，可撤销本次兑换。';renderCatalog();renderFlowerShop(r.id);return}
+   handbook?.finish('shop');$('flower-shop-dialog').close();category='boutique';$('asset-search').value='';selectAsset(r.id);renderCatalog();
   };
   body.append(name,desc,price,info,action);card.append(pic,body);grid.append(card);
  }
@@ -768,12 +880,12 @@ function relocateObject(t){
  const result=relocationPlan(t.x,t.z);if(result.error){notice(result.error+' · 可继续选择其他位置');return}
  record();const newRows=new Map(result.moved.map(o=>[o.uid,o]));state.objects=state.objects.map(o=>newRows.get(o.uid)||o);
  const name=items.get(row.id).name;cancelRelocation();refresh();persist();renderSelected();
- notice('已搬移 '+name+(result.moved.length>1?'（含作物）':'')+' · 保留原颜色与贴画 · 可撤销');
+ handbook?.finish('move');notice('已搬移 '+name+(result.moved.length>1?'（含作物）':'')+' · 保留原颜色与贴画 · 可撤销');
 }
 let sprayColor=0xb9d4ad;
 function sprayObject(hit){const o=state.objects.find(o=>o.uid===hit);if(!o){notice('请点选已有建筑或摆设。');return}const a=items.get(o.id);if(!a.paint){notice(a.name+' 使用固定材质，不支持喷漆。');return}
- if(o.c===sprayColor){notice('已经是这个颜色');return}record();o.c=sprayColor;refresh();persist();notice('已喷漆 '+a.name+' · 可撤销')}
-const wallArt=window.SunlitArtEditor((uid,art)=>{const o=state.objects.find(o=>o.uid===uid);if(!o)return;record();o.art=art;refresh();persist();notice('墙面涂鸦已保存 · 可撤销或再次编辑')},(uid)=>{const o=state.objects.find(o=>o.uid===uid);if(!o||!o.art)return;record();delete o.art;refresh();persist();notice('已移除墙面涂鸦')});
+ if(o.c===sprayColor){notice('已经是这个颜色');return}record();o.c=sprayColor;handbook?.finish('paint');refresh();persist();notice('已喷漆 '+a.name+' · 可撤销')}
+const wallArt=window.SunlitArtEditor((uid,art)=>{const o=state.objects.find(o=>o.uid===uid);if(!o)return;record();o.art=art;handbook?.finish('art');refresh();persist();notice('墙面涂鸦已保存 · 可撤销或再次编辑')},(uid)=>{const o=state.objects.find(o=>o.uid===uid);if(!o||!o.art)return;record();delete o.art;refresh();persist();notice('已移除墙面涂鸦')});
 function editWallArt(hit){const o=state.objects.find(o=>o.uid===hit);if(!o||items.get(o.id)?.slot!=='wall'){notice('请选择一段可绘制的墙面（含门窗墙）');return}wallArt.open(o)}
 function renderSelected(){const a=items.get(selected);
 if(mode==='paint'){const sw=$('swatches');sw.replaceChildren();$('selected-name').textContent='喷漆颜色';$('selected-desc').textContent='选择颜色后点击已有部件';for(let c of PALETTE){let b=document.createElement('button');b.className='swatch'+(sprayColor===c?' active':'');b.style.background='#'+c.toString(16).padStart(6,'0');b.setAttribute('aria-label','喷漆 #'+c.toString(16).padStart(6,'0'));b.onclick=()=>{sprayColor=c;renderSelected()};sw.append(b)}
@@ -782,7 +894,7 @@ if(mode==='relocate'){const row=moveSelection();$('selected-name').textContent=r
 if(mode==='pet'){$('selected-name').textContent='宠物 · '+state.pet.name;$('selected-desc').textContent=petTools[petAction][1];$('swatches').textContent='场景互动';return}
 if(mode==='art'){$('selected-name').textContent='墙面涂鸦';$('selected-desc').textContent='点选墙面绘画或贴图';$('swatches').textContent='手绘 / 本机图片';return}
 $('selected-name').textContent=a.name;$('selected-desc').textContent=a.desc||'点击地面放置';const sw=$('swatches');sw.innerHTML='';if(a.paint){const colors=[a.col,...PALETTE.filter(c=>c!==a.col)];for(const c of colors){let b=document.createElement('button');b.className='swatch'+((paint??a.col)===c?' active':'');b.style.background='#'+c.toString(16).padStart(6,'0');b.setAttribute('aria-label','配色 #'+c.toString(16));b.onclick=()=>{paint=c;renderSelected()};sw.append(b)}}else sw.textContent=['crop','soil'].includes(a.slot)?'自然作物色':'固定精细材质';$('angle').textContent=Math.round(rotation*180/Math.PI)%360+'°';$('floor').value=String(level)}
-function setMode(m){dirty=true;ghostRoot.visible=false;cancelRelocation();if(m==='pet')setPetTargeting(false);else if(mode==='pet'){setPetTargeting(false);}mode=m;if(m==='relocate'){if(elevation<.26){elevation=.34;cameraUpdate()}notice('搬移模式 · 点击物品，再点新位置 · 不覆盖已有组件')}$('pet-toolbar').hidden=m!=='pet';if(m==='pet'){if(elevation<.26){elevation=.34;cameraUpdate()}renderPetUI();notice(petTools[petAction][1])}document.querySelectorAll('#modes button').forEach(b=>b.classList.toggle('active',b.dataset.mode===m));if(m==='build'){ensureBuildCamera();if(!showGrid){showGrid=true;grid.visible=true;$('grid').setAttribute('aria-pressed','true');$('grid').style.opacity='1'}notice('施工 '+(level+1)+' 层 · 点网格铺楼板、点格边放墙窗门 · 拖动旋转')};if(m==='water')notice('浇水模式 · 点作物浇水');if(m==='harvest')notice('收获模式 · 点击成熟作物');if(m==='delete')notice('拆除模式 · 点击物件或对应网格');if(m==='view'){notice('观景模式 · 自由拖动与缩放');}if(m==='paint')notice('选择喷漆颜色，再点击已摆放的零件');if(m==='art')notice('点击任意墙段，打开手绘和图片画板');cursor.visible=false;updateBuildLayer();renderSelected()}
+function setMode(m){if(m!=='pet')stopPetCamera();dirty=true;ghostRoot.visible=false;cancelRelocation();if(m==='pet')setPetTargeting(false);else if(mode==='pet'){setPetTargeting(false);}mode=m;if(m==='relocate'){if(elevation<.26){elevation=.34;cameraUpdate()}notice('搬移模式 · 点击物品，再点新位置 · 不覆盖已有组件')}$('pet-toolbar').hidden=m!=='pet';if(m==='pet'){if(elevation<.26){elevation=.34;cameraUpdate()}renderPetUI();notice(petTools[petAction][1])}document.querySelectorAll('#modes button').forEach(b=>b.classList.toggle('active',b.dataset.mode===m));if(m==='build'){ensureBuildCamera();if(!showGrid){showGrid=true;grid.visible=true;$('grid').setAttribute('aria-pressed','true');$('grid').style.opacity='1'}notice('施工 '+(level+1)+' 层 · 点网格铺楼板、点格边放墙窗门 · 拖动旋转')};if(m==='water')notice('浇水模式 · 点作物浇水');if(m==='harvest')notice('收获模式 · 点击成熟作物');if(m==='delete')notice('拆除模式 · 点击物件或对应网格');if(m==='view'){notice('观景模式 · 自由拖动与缩放');}if(m==='paint')notice('选择喷漆颜色，再点击已摆放的零件');if(m==='art')notice('点击任意墙段，打开手绘和图片画板');cursor.visible=false;updateBuildLayer();renderSelected()}
 function updateEdgeButton(){$('edge-snap').textContent=autoEdge?'自动贴边':'锁定朝向';$('edge-snap').setAttribute('aria-pressed',String(autoEdge))}
 function rotate(){rotation=(rotation+Math.PI/2)%(Math.PI*2);autoEdge=false;updateEdgeButton();renderSelected();notice('已锁定朝向 '+$('angle').textContent+'；点自动贴边恢复') }
 function setLevel(l){
@@ -854,12 +966,19 @@ function place(x,z,r=rotation){
  record();const l=['crop','soil'].includes(a.slot)?0:level;
  const prior=isEdge(a)?edgeOccupant(a,x,z,r):['floor','roof','roofDecor'].includes(a.slot)?state.objects.find(o=>sameCell(o,x,z,l)&&items.get(o.id).slot===a.slot):null;
  if(prior)state.objects=state.objects.filter(o=>o!==prior);
- state.objects.push(obj(a.id,x,z,{c:paint??a.col,r,l}));refresh();persist();notice(a.slot==='pond'?'池塘已放置！点击右侧「鱼」领养并管理鱼类伙伴':(prior?'已替换 ':'已放置 ')+a.name+' · '+(l+1)+' 层');return true
+ state.objects.push(obj(a.id,x,z,{c:paint??a.col,r,l}));
+ if(a.slot==='floor')handbook?.finish(l?'upper':'base');
+ if(a.slot==='wall')handbook?.finish('wall');
+ if(a.slot==='roof')handbook?.finish('roof');
+ if(a.slot==='pond')handbook?.finish('pond');
+ if(a.slot==='crop')handbook?.finish('farm');
+ if(a.slot==='soil'&&handbook?.active()==='farm')handbook.hint('选「小麦」点刚铺好的菜地，再浇水。');
+ refresh();persist();notice(a.slot==='pond'?'池塘已放置！点击右侧「鱼」领养并管理鱼类伙伴':(prior?'已替换 ':'已放置 ')+a.name+' · '+(l+1)+' 层');return true
 }
 function cropAt(x,z,hit){let o=state.objects.find(o=>o.uid===hit&&items.get(o.id).slot==='crop');return o||state.objects.find(o=>sameCell(o,x,z,0)&&items.get(o.id).slot==='crop')}
 function water(x,z,hit){let o=cropAt(x,z,hit);if(!o){notice('这里没有作物。');return}if(o.stage>=CROPS[o.id][0]){notice(items.get(o.id).name+' 已成熟，可直接收获！');return}if(o.watered||state.weather===3){notice('今天已经有足够水分。');return}record();o.watered=true;refresh();persist();notice('已浇水 · 明天会继续生长。')}
 function harvest(x,z,hit){let o=cropAt(x,z,hit);if(!o){notice('这里没有作物。');return}if(o.stage<CROPS[o.id][0]){notice('还没成熟：'+o.stage+' / '+CROPS[o.id][0]+' 天。');return}record();state.objects=state.objects.filter(t=>t!==o);state.harvest+=3;state.inventory[o.id]=(state.inventory[o.id]||0)+3;refresh();persist();notice('收获了 3 份'+items.get(o.id).name+'，菜地可以重新播种。')}
-function remove(x,z,hit){let o=state.objects.find(o=>o.uid===hit),list=state.objects.filter(o=>sameCell(o,x,z,level));o=o||list[list.length-1];if(!o){notice('这里没有可拆除的素材。');return}record();let isSoil=items.get(o.id).slot==='soil';state.objects=state.objects.filter(t=>t!==o&&!(isSoil&&sameCell(t,o.x,o.z,o.l)&&items.get(t.id).slot==='crop'));refresh();persist();notice('已拆除 '+items.get(o.id).name+'，可以撤销。')}
+function remove(x,z,hit){let o=state.objects.find(o=>o.uid===hit),list=state.objects.filter(o=>sameCell(o,x,z,level));o=o||list[list.length-1];if(!o){notice('这里没有可拆除的素材。');return}record();let isSoil=items.get(o.id).slot==='soil';state.objects=state.objects.filter(t=>t!==o&&!(isSoil&&sameCell(t,o.x,o.z,o.l)&&items.get(t.id).slot==='crop'));refresh();persist();handbook?.finish('delete');notice('已拆除 '+items.get(o.id).name+'，可以撤销。')}
 
 // 便捷批量田园操作仍使用和逐株种植完全一致的状态及撤销机制。
 function farmWaterAll(){
@@ -879,8 +998,8 @@ function nextDay(){record();let n=0,ripe=0;const oldSeason=seasonOf(state.day),r
 let azimuth=.74,elevation=.63,zoom=1,center=new THREE.Vector3(0,.35,0),dirty=true;
 function resize(){const w=Math.max(1,viewport.clientWidth),h=Math.max(1,viewport.clientHeight),aspect=w/h;renderer.setSize(w,h,false);let span=isLakeWorld(current)?12.2:activeBackdrop(current)==='harbor'?19.5:22; if(aspect<1)span=span/aspect;const hh=span/2/zoom;camera.left=-hh*aspect;camera.right=hh*aspect;camera.top=hh;camera.bottom=-hh;camera.updateProjectionMatrix();cameraUpdate();environment.resize()}
 function cameraUpdate(){const radius=36;camera.position.set(center.x+Math.sin(azimuth)*Math.cos(elevation)*radius,center.y+Math.sin(elevation)*radius,center.z+Math.cos(azimuth)*Math.cos(elevation)*radius);camera.lookAt(center);camera.updateMatrixWorld();dirty=true}
-function resetCamera(){azimuth=current==='showcaseStreet'?.075:current==='showcaseMarket'?.55:isLakeWorld(current)?.18:activeBackdrop(current)==='harbor'?.57:.76;elevation=current==='showcaseMarket'?.49:isLakeWorld(current)?.115:activeBackdrop(current)==='harbor'?.48:.66;zoom=current==='showcaseHillside'?1.31:current==='showcaseStreet'?1.43:current==='showcaseCafe'?1.40:current==='showcaseOrchard'?1.34:current==='showcaseMarket'?1.32:isLakeWorld(current)?1.25:activeBackdrop(current)==='harbor'?1.24:1;center.set(activeBackdrop(current)==='harbor'?-.7:0,current==='showcaseHillside'?2.85:current==='showcaseStreet'?2.55:current==='showcaseCafe'?2.20:current==='showcaseOrchard'?1.97:current==='showcaseMarket'?.8:isLakeWorld(current)?2.0:activeBackdrop(current)==='harbor'?.75:.35,0);if(mode==='build'){if(level>0)center.y=level*floorHeight+.68;ensureBuildCamera()}resize()}
-function changeZoom(f){zoom=Math.max(.65,Math.min(3.0,zoom*f));resize()}
+function resetCamera(){stopPetCamera(false);azimuth=current==='showcaseStreet'?.075:current==='showcaseMarket'?.55:isLakeWorld(current)?.18:activeBackdrop(current)==='harbor'?.57:.76;elevation=current==='showcaseMarket'?.49:isLakeWorld(current)?.115:activeBackdrop(current)==='harbor'?.48:.66;zoom=current==='showcaseHillside'?1.31:current==='showcaseStreet'?1.43:current==='showcaseCafe'?1.40:current==='showcaseOrchard'?1.34:current==='showcaseMarket'?1.32:isLakeWorld(current)?1.25:activeBackdrop(current)==='harbor'?1.24:1;center.set(activeBackdrop(current)==='harbor'?-.7:0,current==='showcaseHillside'?2.85:current==='showcaseStreet'?2.55:current==='showcaseCafe'?2.20:current==='showcaseOrchard'?1.97:current==='showcaseMarket'?.8:isLakeWorld(current)?2.0:activeBackdrop(current)==='harbor'?.75:.35,0);if(mode==='build'){if(level>0)center.y=level*floorHeight+.68;ensureBuildCamera()}resize()}
+function changeZoom(f){zoom=Math.max(.65,Math.min(petCamera?12:3.0,zoom*f));resize()}
 function turn(a){azimuth+=a;cameraUpdate()}
 const ray=new THREE.Raycaster(),pointer=new THREE.Vector2(),plane=new THREE.Plane(new THREE.Vector3(0,1,0),0),pos=new THREE.Vector3(),raisedPlane=new THREE.Plane(new THREE.Vector3(0,1,0),0),raisedPos=new THREE.Vector3();
 function pointAt(e,forBuild=false){const rect=canvas.getBoundingClientRect();pointer.set((e.clientX-rect.left)/rect.width*2-1,-((e.clientY-rect.top)/rect.height)*2+1);ray.setFromCamera(pointer,camera);const moving=mode==='relocate'?moveSelection():null;plane.constant=-(moving?moving.l*floorHeight:forBuild?buildLayerY():0);
@@ -898,7 +1017,7 @@ function hover(e){dirty=true;ghostRoot.visible=false;if(mode==='relocate'){
   cursor.visible=true;cursor.position.set(p.x,moving.l*floorHeight+liftAt({...moving,x:p.x,z:p.z})+.035,p.z);cursor.rotation.y=0;
   if(isEdge(a)){cursor.position.x+=Math.sin(moving.r)*.5;cursor.position.z+=Math.cos(moving.r)*.5;cursor.rotation.y=moving.r;cursor.scale.set(.92,.045,.12)}else cursor.scale.set(half?.44:.94,.045,half?.44:.94);
   cursor.material.color.setHex(error?0xe98e83:0x9bdbb3);return;
- }if(mode==='view'){cursor.visible=false;ghostRoot.visible=false;return}const p=pointAt(e,mode==='build');if(!p||Math.abs(p.x)>bounds||Math.abs(p.z)>bounds){cursor.visible=false;return}cursor.visible=true;cursor.position.set(p.x,mode==='build'?buildLayerY()+liftAt({id:selected,x:p.x,z:p.z,l:level})+.015:.025,p.z);const bad=mode==='build'&&canPlace(items.get(selected),p.x,p.z,p.r)||mode==='pet'&&!petCellAllowed(p.x,p.z,state.pet,null,true,.15);if(mode==='build'&&isEdge(items.get(selected))){cursor.position.x+=Math.sin(p.r)*.5;cursor.position.z+=Math.cos(p.r)*.5;cursor.rotation.y=p.r;cursor.scale.set(.92,.045,.12)}else{cursor.rotation.y=0;cursor.scale.set(mode==='pet'?.44:mode==='build'&&items.get(selected).slot==='micro'?.44:.94,.045,mode==='pet'?.44:mode==='build'&&items.get(selected).slot==='micro'?.44:.94)}cursor.material.color.setHex(mode==='delete'||bad?0xe98e83:mode==='water'?0x76c7ec:mode==='harvest'?0xf2cc79:0x9bdbb3);
+ }if(mode==='view'){cursor.visible=false;ghostRoot.visible=false;return}const p=pointAt(e,mode==='build');if(!p||Math.abs(p.x)>bounds||Math.abs(p.z)>bounds){cursor.visible=false;return}cursor.visible=true;cursor.position.set(p.x,mode==='build'?buildLayerY()+liftAt({id:selected,x:p.x,z:p.z,l:level})+.015:.025,p.z);const bad=mode==='build'&&canPlace(items.get(selected),p.x,p.z,p.r)||mode==='pet'&&!petCellAllowed(p.x,p.z,state.pet,null,false,petAction==='move'?1:.30);if(mode==='build'&&isEdge(items.get(selected))){cursor.position.x+=Math.sin(p.r)*.5;cursor.position.z+=Math.cos(p.r)*.5;cursor.rotation.y=p.r;cursor.scale.set(.92,.045,.12)}else{cursor.rotation.y=0;cursor.scale.set(mode==='pet'?.44:mode==='build'&&items.get(selected).slot==='micro'?.44:.94,.045,mode==='pet'?.44:mode==='build'&&items.get(selected).slot==='micro'?.44:.94)}cursor.material.color.setHex(mode==='delete'||bad?0xe98e83:mode==='water'?0x76c7ec:mode==='harvest'?0xf2cc79:0x9bdbb3);
 if(mode==='build'&&!bad){const a=items.get(selected),key=selected+'-'+(paint??a.col);if(key!==ghostKey){clear(ghostRoot);const preview=group();a.make(preview,paint??a.col,{stage:0,watered:false});preview.traverse(m=>{if(m.isLight)m.visible=false;if(m.isMesh){m.material=m.material.clone();m.material.transparent=true;m.material.opacity=.45;m.material.depthWrite=false;m.castShadow=false;m.receiveShadow=false;}});ghostRoot.add(preview);ghostKey=key;}ghostRoot.position.set(p.x,(a.slot==='soil'||a.slot==='crop'?0:level*floorHeight)+liftAt({id:a.id,x:p.x,z:p.z,l:level})+.025,p.z);ghostRoot.rotation.y=p.r;ghostRoot.visible=true;}
 }
 const pointers=new Map();let moved=false,hadMulti=false,pinch=0;
@@ -906,7 +1025,7 @@ canvas.addEventListener('contextmenu',e=>e.preventDefault());
 canvas.addEventListener('pointerdown',e=>{canvas.setPointerCapture(e.pointerId);pointers.set(e.pointerId,{x:e.clientX,y:e.clientY,lastX:e.clientX,lastY:e.clientY,shift:e.shiftKey,button:e.button});if(pointers.size===1){moved=false;hadMulti=false;pinch=0;}else{hadMulti=true;cursor.visible=false}});
 canvas.addEventListener('pointermove',e=>{const p=pointers.get(e.pointerId);if(!p){hover(e);return}const dx=e.clientX-p.lastX,dy=e.clientY-p.lastY;p.lastX=e.clientX;p.lastY=e.clientY;if(pointers.size>=2){hadMulti=true;const a=[...pointers.values()];let d=Math.hypot(a[0].lastX-a[1].lastX,a[0].lastY-a[1].lastY);if(pinch>0&&d>0)changeZoom(d/pinch);pinch=d;cursor.visible=false;return}
 if(Math.hypot(e.clientX-p.x,e.clientY-p.y)>7)moved=true;if(moved){cursor.visible=false;ghostRoot.visible=false;if(p.shift||p.button===2){let units=(camera.top-camera.bottom)/Math.max(1,viewport.clientHeight);let right=new THREE.Vector3(Math.cos(azimuth),0,-Math.sin(azimuth));let front=new THREE.Vector3(Math.sin(azimuth),0,Math.cos(azimuth));center.addScaledVector(right,-dx*units).addScaledVector(front,-dy*units/Math.max(.4,Math.sin(elevation)));center.x=THREE.MathUtils.clamp(center.x,-8,8);center.z=THREE.MathUtils.clamp(center.z,-8,8);}else{azimuth-=dx*.009;elevation=THREE.MathUtils.clamp(elevation+dy*.004,mode==='build'?(level>0?.44:.34):.24,1.30)}cameraUpdate()}else if(e.pointerType==='mouse')hover(e)});
-function finishPointer(e,cancel=false){let p=pointers.get(e.pointerId);if(!p)return;pointers.delete(e.pointerId);if(cancel||hadMulti||moved||p.button!==0||mode==='view')return;const t=pointAt(e,mode==='build');if(!t)return;if(mode==='relocate')relocateObject(t);else if(mode==='pet'){if(!petHit(e)){if(petTargeting)launchPetTask(t.x,t.z);else {setPetTargeting(true);launchPetTask(t.x,t.z)}}}else if(mode==='build')place(t.x,t.z,t.r);else if(mode==='water')water(t.x,t.z,t.hit);else if(mode==='harvest')harvest(t.x,t.z,t.hit);else if(mode==='delete')remove(t.x,t.z,t.hit);else if(mode==='paint')sprayObject(t.hit);else if(mode==='art')editWallArt(t.hit);hover(e)}
+function finishPointer(e,cancel=false){let p=pointers.get(e.pointerId);if(!p)return;pointers.delete(e.pointerId);if(cancel||hadMulti||moved||p.button!==0||mode==='view')return;const t=pointAt(e,mode==='build');if(!t)return;if(mode==='relocate')relocateObject(t);else if(mode==='pet'){if(!petHit(e)&&!petCamera){if(petTargeting)launchPetTask(t.x,t.z);else {setPetTargeting(true);launchPetTask(t.x,t.z)}}}else if(mode==='build')place(t.x,t.z,t.r);else if(mode==='water')water(t.x,t.z,t.hit);else if(mode==='harvest')harvest(t.x,t.z,t.hit);else if(mode==='delete')remove(t.x,t.z,t.hit);else if(mode==='paint')sprayObject(t.hit);else if(mode==='art')editWallArt(t.hit);hover(e)}
 canvas.addEventListener('pointerup',e=>finishPointer(e));canvas.addEventListener('pointercancel',e=>finishPointer(e,true));canvas.addEventListener('pointerleave',()=>{if(!pointers.size){cursor.visible=false;ghostRoot.visible=false;dirty=true}});canvas.addEventListener('wheel',e=>{e.preventDefault();changeZoom(Math.exp(-e.deltaY*.0012))},{passive:false});
 const weatherNames=['晴天','黄昏','夜晚','雨天','雪天','阴天'];const weatherIcons=['☀','◐','☾','☂','❄','☁'];const skyColors=['radial-gradient(ellipse at 45% 19%,#f9f9d9,#a1deec 58%,#68b7d9)','radial-gradient(ellipse at 78% 58%,#ffe8af 0%,#ffc29e 24%,#da94aa 47%,#6277b1 100%)','linear-gradient(0deg,#273e59,#284265 63%,#15304f)','linear-gradient(0deg,#4e6d82,#83a8b8 70%,#7292a8)','linear-gradient(0deg,#b0c5d2,#e3edf2 60%,#c2d5e1)','linear-gradient(0deg,#92aab0,#cbd9dc 65%,#a7bac5)'];
 const windowBaselines=new WeakMap(),localNightLights=new THREE.Group();localNightLights.name='ambient-local-lamps';scene.add(localNightLights);
@@ -933,12 +1052,12 @@ $('biome').onchange=e=>{switchBiome(e.target.value);notice('已来到 '+state.ti
 $('roof-toggle').onclick=()=>{roofHidden=!roofHidden;refresh();$('roof-toggle').textContent=roofHidden?'▣':'▤';notice(roofHidden?'已隐藏商铺屋顶，可俯视室内摆设。':'屋顶已显示。')};
 $('next-day').onclick=nextDay;$('rotate').onclick=rotate;$('floor').onchange=e=>setLevel(Number(e.target.value));$('grid').onclick=()=>{dirty=true;showGrid=!showGrid;grid.visible=showGrid&&mode==='build';$('grid').setAttribute('aria-pressed',String(showGrid));$('grid').style.opacity=showGrid?'1':'.55'};
 $('edge-snap').onclick=()=>{autoEdge=!autoEdge;updateEdgeButton();notice(autoEdge?'墙窗自动贴近点击的格边':'已锁定朝向，可使用旋转按钮')};$('front-camera').onclick=()=>{azimuth=0;elevation=mode==='build'?(level>0?.60:.38):.15;cameraUpdate();notice(mode==='build'?'施工视角 · 保留可点选的楼层网格':'正面街景 · 拖动可继续旋转')};$('orbit-left').onclick=()=>turn(-Math.PI/8);$('orbit-right').onclick=()=>turn(Math.PI/8);$('zoom-in').onclick=()=>changeZoom(1.2);$('zoom-out').onclick=()=>changeZoom(1/1.2);$('home-camera').onclick=resetCamera;$('light').onclick=toggleLight;
-document.querySelectorAll('#modes button').forEach(b=>b.onclick=()=>setMode(b.dataset.mode));$('undo').onclick=undo;$('redo').onclick=redo;$('save').onclick=()=>persist(true);$('help').onclick=()=>$('guide').showModal();$('close-guide').onclick=()=>$('guide').close();
+document.querySelectorAll('#modes button').forEach(b=>b.onclick=()=>setMode(b.dataset.mode));$('undo').onclick=undo;$('redo').onclick=redo;$('save').onclick=()=>persist(true);
 $('reset').onclick=()=>$('reset-dialog').showModal();$('cancel-reset').onclick=()=>$('reset-dialog').close();function resetWorld(demo){cancelRelocation();record();saved.worlds[current]=state=normalizeWorld({... (demo?(isExample(current)?exampleWorld(current):modularDemo(current)):{day:1,harvest:0,objects:[]}),shopUnlocks:state.shopUnlocks.slice(),title:state.title,background:state.background,shoreZ:state.shoreZ},current);applyWeather(state.weather,false);refresh();refreshPet();persist();$('reset-dialog').close();notice(demo?'已放入逐块拼搭示例 · 每块都可单独拆除。':'空白场景准备就绪，可撤销。')}$('reset-empty').onclick=()=>resetWorld(false);$('reset-demo').onclick=()=>resetWorld(true);
 window.addEventListener('keydown',e=>{if(document.querySelector('dialog[open]')||['INPUT','SELECT','TEXTAREA'].includes(document.activeElement?.tagName))return;const k=e.key.toLowerCase();if(k==='r'){rotate();e.preventDefault()}else if(k==='z'&&e.shiftKey||k==='y'){redo();e.preventDefault()}else if(k==='z'){undo();e.preventDefault()}else if(['1','2','3'].includes(k)){setLevel(Number(k)-1)}else if(k==='escape')setMode('view');else if(k==='q')turn(-Math.PI/8);else if(k==='e')turn(Math.PI/8)});
 window.addEventListener('resize',resize);if(window.ResizeObserver)new ResizeObserver(resize).observe(viewport);
 switchBiome(validPlotKey(saved.current)?saved.current:'builderLake');renderCatalog();updateEdgeButton();setMode('view');
-let last=0;function animate(t){requestAnimationFrame(animate);environment.animate(t);if(soft){if(t-last<220)return;if(!dirty&&!petTask&&!petSocial&&mode!=='pet'&&t-last<(pondRuntime.hasActive()?(state.objects.length>=140?850:450):state.objects.length>=140?1800:650))return}else if(t-last<33)return;last=t;dirty=false;pondRuntime.animate(t);animatePet(t);if(!soft)for(let a of decorAnim){a.m.position.x=a.x+Math.sin(t*.00045+a.phase)*.45;}if(!soft)waterReflection?.update(scene,camera,weatherIndex,t);renderer.render(scene,camera);if(soft)dirty=false}requestAnimationFrame(animate);
+let last=0;function animate(t){requestAnimationFrame(animate);environment.animate(t);if(soft){if(t-last<(mode==='pet'||petTask||petSocial?85:220))return;if(!dirty&&!petTask&&!petSocial&&mode!=='pet'&&t-last<(pondRuntime.hasActive()?(state.objects.length>=140?850:450):state.objects.length>=140?1800:650))return}else if(t-last<33)return;last=t;dirty=false;pondRuntime.animate(t);animatePet(t);if(!soft)for(let a of decorAnim){a.m.position.x=a.x+Math.sin(t*.00045+a.phase)*.45;}if(!soft)waterReflection?.update(scene,camera,weatherIndex,t);renderer.render(scene,camera);if(soft)dirty=false}requestAnimationFrame(animate);
 $('plot-settings').onclick=()=>{updatePlotUI();$('new-background-select').value=state.background;$('plot-dialog').showModal()};
 $('quick-background').onclick=()=>{updatePlotUI();$('background-dialog').showModal()};
 $('close-background').onclick=()=>$('background-dialog').close();
@@ -958,11 +1077,35 @@ $('pet-kind').onchange=e=>{record();const old=state.pet,kind=e.target.value;stat
 $('pet-adopt').onclick=()=>adoptPet($('pet-adopt-kind').value);$('pet-quick-adopt').onclick=()=>adoptPet($('pet-quick-kind').value);
 $('pet-remove').onclick=()=>{if(state.otherPets.length<1)return;record();const name=state.pet.name;state.pet=state.otherPets.shift();refreshPet();updateLifeUI();persist();notice(name+' 回到农场了 · 可撤销')};
 $('pet-name').onchange=e=>{record();state.pet.name=e.target.value.trim().slice(0,16)||PETS[state.pet.kind].defaultName;updateLifeUI();persist()};
-$('pet-focus').onclick=()=>{const actor=petActors.get(state.pet.id);if(!actor)return;const pos=actor.rig.root.position;center.set(pos.x,.50,pos.z);zoom=Math.max(zoom,2.45);elevation=.43;resize();notice('近距离观察 '+actor.pet.name)};
+$('pet-focus').onclick=togglePetCamera;
+$('pet-film-exit').onclick=()=>stopPetCamera();
+$('pet-film-stroke').onclick=strokePet;
+$('pet-stroke').onclick=strokePet;
+$('pet-film-roam').onclick=()=>$('pet-roam').click();
 $('pet-roam').onclick=()=>{const actor=petActors.get(state.pet.id);if(!actor)return;clearPetTask();clearPetSocial();record();actor.stay=false;actor.path=[];actor.pauseUntil=0;state.pet.parked=false;updateLifeUI();persist();notice(actor.pet.name+' 恢复自由散步');dirty=true};
 $('weather-select').onchange=e=>applyWeather(Number(e.target.value));
 $('season-select').onchange=e=>{record();const year=Math.floor((state.day-1)/28);state.day=year*28+Number(e.target.value)*7+((state.day-1)%7)+1;state.weather=worldWeather(activeBackdrop(current),state.day);applyWeather(state.weather,false);refresh();persist();notice('已切换'+SEASONS[seasonOf(state.day)])};
 $('export-save').onclick=exportSave;$('import-save').onclick=()=>$('import-file').click();$('import-file').onchange=e=>importSave(e.target.files[0]);
 window.addEventListener('pagehide',()=>persist());document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')persist()});
-window.SunlitGarden={assets:A.filter(a=>!a.legacyOnly).length,getSnapshot:()=>JSON.parse(snap()),getBiome:()=>current,version:'4.1-garden-friends',getPetState:()=>({active:state.pet.id,animals:[...petActors.values()].map(a=>({id:a.pet.id,kind:a.pet.kind,x:a.rig.root.position.x,z:a.rig.root.position.z})),task:petTask?{action:petTask.action,phase:petTask.phase,elapsed:petTask.elapsed}:null,social:petSocial?{...petSocial}:null,targeting:petTargeting}),getPondState:()=>pondRuntime.state(),renderer:soft?'software-3d':'WebGL',get controls(){return {mode,selected,level,rotation,zoom}}};
+$('pond-adopt').addEventListener('click',()=>{if($('pond-fish-select').value)handbook?.finish('pond')});
+handbook=window.SunlitLessons.create({
+ thumb:id=>makeThumb(items.get(id)),
+ activate:lesson=>{
+  stopPetCamera();
+  if(lesson.tool){
+   const item=items.get(lesson.tool);
+   category=item.cat;$('asset-search').value='';
+   if(lesson.level!=null)setLevel(lesson.level);
+   if(lesson.id==='roof'){
+    const floors=state.objects.filter(o=>['floor','wall'].includes(items.get(o.id)?.slot));
+    if(floors.length)setLevel(Math.max(...floors.map(o=>o.l)))
+   }
+   if(lesson.id==='roof'&&roofHidden){roofHidden=false;$('roof-toggle').textContent='▤';refresh()}
+   selectAsset(lesson.tool);renderCatalog();
+   $('catalog').querySelector('[data-asset="'+lesson.tool+'"]')?.scrollIntoView?.({block:'nearest',inline:'nearest'})
+  }else if(lesson.mode)setMode(lesson.mode);
+  else if(lesson.open){setMode('view');$(lesson.open).click()}
+ }
+});
+window.SunlitGarden={assets:A.filter(a=>!a.legacyOnly).length,getSnapshot:()=>JSON.parse(snap()),getBiome:()=>current,version:'4.2-paw-garden',getPetState:()=>({active:state.pet.id,animals:[...petActors.values()].map(a=>({id:a.pet.id,kind:a.pet.kind,x:a.rig.root.position.x,z:a.rig.root.position.z})),task:petTask?{action:petTask.action,phase:petTask.phase,elapsed:petTask.elapsed}:null,social:petSocial?{...petSocial}:null,targeting:petTargeting}),getPondState:()=>pondRuntime.state(),renderer:soft?'software-3d':'WebGL',get controls(){return {mode,selected,level,rotation,zoom}}};
 })();

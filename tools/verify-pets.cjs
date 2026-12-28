@@ -1,6 +1,6 @@
 'use strict';
 const assert=require('node:assert/strict'),THREE=require('../three.min.js');
-require('../pets.js');const {SPEC,kit,route}=globalThis.SunlitPets;
+require('../pets.js');const {SPEC,kit,route,planInteraction}=globalThis.SunlitPets;
 const animals=kit(THREE);
 for(const key of Object.keys(SPEC)){
  const p=animals.make(key);
@@ -8,11 +8,11 @@ for(const key of Object.keys(SPEC)){
  let pieces=0;p.root.traverse(m=>{if(m.isMesh){pieces++;assert(m.geometry.attributes.position.array.every(Number.isFinite));assert(m.matrixWorld.elements.every(Number.isFinite));}});
  assert(pieces>=20,key+' too few detail pieces');assert(size.x>.25&&size.y>.35&&size.z>.35,key+' collapsed bounds');
  assert(p.legs.length>0&&p.head&&p.tail,key+' lacks articulations');
- for(let i=0;i<30;i++){animals.animate(p,i*.1,'idle',0,true);for(let type of ['feed','wand','ball','brush','scratch'])animals.animate(p,i*.1,type,i/30,false);p.root.updateMatrixWorld(true);assert(p.root.matrixWorld.elements.every(Number.isFinite))}
+ for(let i=0;i<30;i++){animals.animate(p,i*.1,'idle',0,true);for(let type of ['feed','wand','ball','brush','scratch','social'])animals.animate(p,i*.1,type,i/30,false);p.root.updateMatrixWorld(true);assert(p.root.matrixWorld.elements.every(Number.isFinite))}
  console.log(key,pieces+' mesh details',size.toArray().map(n=>n.toFixed(2)).join(' × '),'walk/feed/play articulations OK');
 }
 for(const action of ['move','feed','wand','ball','brush','scratch']){
- for(const food of action==='feed'?['pet','veg','hay','grain']:['pet']){
+ for(const food of action==='feed'?['pet','veg','hay','grain','bamboo']:['pet']){
   const p=animals.prop(action,food);let n=0;p.root.traverse(m=>{if(m.isMesh)n++});assert(n>=2);
   animals.animateProp(p,1,.5,false);p.root.updateMatrixWorld(true);assert(p.root.matrixWorld.elements.every(Number.isFinite));
   console.log(action,food,n+' mesh props');
@@ -77,4 +77,20 @@ assert.deepEqual(path.at(-1),{x:2,z:0});
 assert.equal(route({x:-1,z:0},{x:0,z:0},allowed),null);
 assert.equal(route({x:-1,z:0},{x:1,z:0},(x,z)=>x<0||x>0),null);
 assert.equal(route({x:0,z:0},{x:8,z:0},()=>true),null);
-console.log('PASS 8 animals, articulated motions, all props and obstacle-detour/rejection tests');
+// 4.1 flexible click: exact pet path no longer requires a whole tile at the toy.
+const blocked=(x,z)=>!(Math.abs(x-.5)<.51&&Math.abs(z)<.48);
+const clear=(x,z)=>blocked(x,z)&&Math.hypot(x-1.5,z)<100;
+let p=planInteraction({x:-2,z:0},{x:.5,z:0},'cat','wand',blocked,clear,blocked);
+assert(p&&p.adjusted,'blocked click must move toy to nearby reachable point');
+assert(p.path.every(o=>blocked(o.x,o.z)));assert(blocked(p.prop.x,p.prop.z));
+assert(Math.hypot(p.prop.x-.5,p.prop.z)<=1);
+p=planInteraction({x:0,z:0},{x:7,z:7},'panda','move',()=>true);
+assert.equal(p.goal.x,7);assert.equal(p.goal.z,7);
+p=planInteraction({x:0,z:0},{x:3,z:1,distance:1.04},'panda','social',()=>true,(x,z)=>Math.hypot(x-3,z-1)>.85);
+assert(p&&Math.hypot(p.goal.x-3,p.goal.z-1)>.85&&Math.hypot(p.goal.x-3,p.goal.z-1)<1.5);
+p=planInteraction({x:0,z:0},{x:6,z:0},'cat','feed',(x,z)=>x<2);
+assert(p&&p.goal.x<2&&p.prop.x<2,'tool in unreachable room reroutes on original side');
+const panda=animals.make('panda'),capy=animals.make('capybara');
+assert(panda.eyes.length===2&&capy.eyes.length===2);
+animals.animate(panda,.4,'social',.5,false);assert(panda.body.position.y<.2);
+console.log('PASS 10 animals, articulated motions, bamboo feeding, social play, forgiving target planner and 7-cell route bounds');

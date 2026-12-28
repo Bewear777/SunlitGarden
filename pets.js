@@ -10,7 +10,9 @@ const SPEC={
  sheep:{name:'绵羊',defaultName:'棉云',speed:.95,radius:.44,food:'hay',toy:'brush'},
  cow:{name:'花奶牛',defaultName:'奶糖',speed:.85,radius:.55,food:'hay',toy:'brush'},
  horse:{name:'栗色马',defaultName:'栗子',speed:1.35,radius:.51,food:'hay',toy:'brush'},
- deer:{name:'梅花鹿',defaultName:'花生',speed:1.35,radius:.42,food:'veg',toy:'brush'}
+ deer:{name:'梅花鹿',defaultName:'花生',speed:1.35,radius:.42,food:'veg',toy:'brush'},
+ panda:{name:'大熊猫',defaultName:'团团',speed:.90,radius:.46,food:'bamboo',toy:'ball'},
+ capybara:{name:'卡皮巴拉',defaultName:'小水豚',speed:1.05,radius:.39,food:'veg',toy:'brush'}
 };
 function kit(THREE){
  const geometries={sphere:new THREE.SphereGeometry(1,12,8),cone:new THREE.ConeGeometry(1,1,9),box:new THREE.BoxGeometry(1,1,1),cylinder:new THREE.CylinderGeometry(1,1,1,9),ring:new THREE.TorusGeometry(1,.035,5,24)};
@@ -71,7 +73,8 @@ function kit(THREE){
   dog:[0xbf7d42,0xffe9cb,0x8b532d],dogFace:[0xc88c50,0xffe9d4,0x995b34],
   rabbit:[0xf4e8d9,0xfff5e7,0xd5c1b8],chicken:[0xe0b584,0xf8e3c4,0xc28c5b],wing:[0xcf9c64,0xe9c594,0xb78054],
   sheep:[0xede0c8,0xfff4e1,0xbcaa93],cow:[0xf3e9d5,0xfff4e4,0x403e3a],cowFace:[0xf2e6d2,0xffeadc,0x534943],
-  horse:[0xa2603c,0xc5865e,0x76482f],deer:[0xbd8f61,0xf3dfb4,0x936745],deerFace:[0xc69868,0xf1dfba,0xaf8156]
+  horse:[0xa2603c,0xc5865e,0x76482f],deer:[0xbd8f61,0xf3dfb4,0x936745],deerFace:[0xc69868,0xf1dfba,0xaf8156],
+  panda:[0xe8e7dd,0xf6f1e4,0x353a38],pandaFace:[0xf0eee4,0xfffaeb,0xced1ca],capybara:[0xa58560,0xc0a17b,0x765741]
  };
  function coat(key){
   if(coats.has(key))return coats.get(key);const p=palettes[key],top=rgb(p[0]),belly=rgb(p[1]),accent=rgb(p[2]);let tex=null;
@@ -96,6 +99,8 @@ function kit(THREE){
        spot=Math.max(spot,clamp((1-Math.hypot((u-X)/.027,(v-Y)/.032))*3,0,1));
       }
      }
+     if(key==='panda'){spot=clamp((1-Math.abs(v-.72)*5.8+Math.sin(a*3+v*12)*.08)*8,0,1);sh*=.65}
+     if(key==='capybara'){sh+=Math.sin(x*.65+y*2.7)*3+Math.sin(y*5.7+x*.25)*2;stripe=clamp((Math.sin(v*18+a*4)-.5)*.11,0,.07)}
      if(key==='sheep'){let px=x/9,py=y/9,dx=(px+.4*Math.sin(Math.floor(py)*3))%1-.5,dy=py%1-.5;
       sh+=Math.cos(Math.atan2(dy,dx)*1.2+Math.hypot(dx,dy)*16)*11;stripe=clamp((Math.hypot(dx,dy)-.44)*1.5,0,.22)}
      if(key==='chicken'||key==='wing'){let s=(x/11+(Math.floor(y/9)%2)/2)%1-.5,q=y/9%1;sh+=Math.sin((q+Math.abs(s)*.6)*Math.PI)*9;stripe=clamp((q+Math.abs(s)*.5-.91)*1.8,0,.42)}
@@ -163,6 +168,30 @@ function kit(THREE){
    if(rabbit)e(rig.tail,cream,0,.02,-.064,.096,.10,.11);
    else if(dog)tube(rig.tail,fur,[[0,0,0],[-.055,.13,-.15],[-.03,.30,-.17],[.12,.34,-.08],[.21,.26,.035],[.16,.15,.06],[.055,.145,-.02]],.079,.026,20);
    else tube(rig.tail,coat('catTail'),[[0,0,0],[0,.09,-.14],[.02,.25,-.24],[.04,.40,-.18],[.045,.45,-.075]],.046,.018,20)
+  }else if(kind==='panda'||kind==='capybara'){
+   const panda=kind==='panda',Y=panda?.62:.51,W=panda?.315:.255,H=panda?.286:.257,D=panda?.52:.55,black=0x343936,paws=panda?0x292f2c:0x614831;
+   loft(body,fur,[[-D,.004,.006,Y+.025],[-D*.91,W*.68,H*.85,Y],[-D*.48,W,H,Y],[-D*.03,W,H*.96,Y-.012],[D*.51,W*.85,H*.91,Y+.028],[D*.82,W*.59,H*.68,Y+.08],[D,.006,.008,Y+.09]],0,0,0,18);
+   for(let a of side)for(let f of [-1,1]){
+    let z=f*D*.58,yy=panda?.36:.29,w=panda?.107:.072;
+    if(f<0)e(body,panda?black:plain,a*W*.60,yy+.10,z,w*1.2,.19,.16);
+    leg(rig,a*W*.61,yy,z,(yy-.019)*1.088+.012,w,panda?black:plain,paws);
+   }
+   const head=rig.head=joint(body,0,panda?.71:.65,panda?.38:.38),face=panda?coat('pandaFace'):fur,hw=panda?.25:.198;
+   loft(head,face,panda?[[-.19,.007,.008,.035],[-.13,.185,.179,.051],[-.025,hw,.213,.049],[.112,.226,.183,.022],[.195,.172,.12,-.008],[.235,.055,.068,-.037],[.256,.005,.006,-.039]]:[[-.13,.004,.005,.04],[-.075,.143,.143,.045],[.07,hw,.177,.045],[.19,.177,.15,.016],[.298,.15,.102,-.03],[.355,.11,.081,-.035],[.373,.008,.008,-.033]],0,0,0,18);
+   for(let a of side){
+    const earNode=joint(head,a*(panda?.185:.130),panda?.215:.18,panda?-.055:.022);earNode.rotation.z=-a*.16;earNode.userData.rest=earNode.rotation.z;rig.ears.push(earNode);
+    e(earNode,panda?black:dark,0,panda?.06:.036,-.018,panda?.083:.048,panda?.082:.057,panda?.049:.030);
+    e(earNode,panda?0x50534d:0x8c6a51,0,panda?.064:.041,.018,panda?.047:.027,panda?.049:.036,.012);
+    if(panda){const patch=e(head,black,a*.137,.081,.166,.079,.095,.035);patch.rotation.z=-a*.22;patch.rotation.y=a*.45;}
+    eye(rig,head,a*(panda?.139:.158),panda?.092:.088,panda?.190:.218,panda?.033:.024,panda?0x95816b:0x664a36,a*(panda?.36:.98));
+    e(head,panda?0xf9f3e5:0xbda381,a*(panda?.068:.082),-.054,panda?.22:.295,panda?.073:.091,.049,panda?.054:.065);
+    if(!panda){e(head,0x614b37,a*.057,-.005,.353,.019,.012,.011);for(let i=0;i<2;i++)rod(head,0x66503d,[a*.09,-.056-i*.016,.338],[a*(.17+i*.01),-.051-i*.029,.353],.0025,.0013)}
+   }
+   const nose=panda?.260:.365;e(head,panda?0x30332e:0x6a513e,0,-.013,nose,panda?.052:.096,panda?.030:.034,.028);
+   rig.jaw=joint(head,0,-.083,panda?.152:.236);e(rig.jaw,panda?0xf7f1e4:0xbca07b,0,-.012,panda?.058:.052,panda?.081:.116,.041,.070);
+   tube(head,panda?0x69665c:0x634f3d,[[0,-.043,nose+.008],[0,-.074,nose-.006],[.046,-.085,nose-.026]],.004,.003,6);
+   tube(head,panda?0x69665c:0x634f3d,[[0,-.074,nose-.006],[-.046,-.085,nose-.026]],.004,.003,6);
+   rig.tail=joint(body,0,Y-.08,-D*.94);e(rig.tail,panda?0xe8e6d9:dark,0,0,-.026,panda?.065:.025,panda?.052:.025,panda?.075:.03);
   }else if(bird){
    loft(body,fur,[[-.34,.006,.012,.42],[-.25,.172,.18,.37],[-.07,.227,.235,.36],[.12,.19,.22,.40],[.24,.10,.17,.47],[.29,.004,.005,.55]],0,0,0,18);
    for(let a of side){
@@ -228,25 +257,25 @@ function kit(THREE){
   l.node.rotation.x=alpha;l.knee.rotation.x=beta;l.ankle.rotation.x=-pitch-alpha-beta;
  }
  function animate(rig,time,action='idle',phase=0,walk=false){
-  const {body,head,tail,jaw,legs,ears,eyes,kind}=rig,large=['horse','cow','sheep','deer'].includes(kind),bird=kind==='chicken',rabbit=kind==='rabbit',cat=kind==='cat',dog=kind==='dog';
-  const running=walk||action==='ball'||action==='wand',envelope=walk?0:Math.sin(clamp(phase,0,1)*Math.PI),w=time*(large?1.6:bird?2.5:2.25),wave=Math.sin(w*TAU);
-  const feeding=(action==='feed'||action==='scratch')&&!walk,playing=(action==='ball'||action==='wand')&&!walk,brush=action==='brush'&&!walk;
+  const {body,head,tail,jaw,legs,ears,eyes,kind}=rig,large=['horse','cow','sheep','deer','panda','capybara'].includes(kind),bird=kind==='chicken',rabbit=kind==='rabbit',cat=kind==='cat',dog=kind==='dog';
+  const running=walk||action==='ball'||action==='wand'||action==='social',envelope=walk?0:Math.sin(clamp(phase,0,1)*Math.PI),w=time*(large?1.6:bird?2.5:2.25),wave=Math.sin(w*TAU);
+  const feeding=(action==='feed'||action==='scratch')&&!walk,playing=(action==='ball'||action==='wand'||action==='social')&&!walk,brush=action==='brush'&&!walk;
   let crouch=feeding?(large?-.07:bird?-.035:-.055)*envelope:playing?-.025*envelope:0;
-  const bob=walk?(rabbit?.025:large?.017:.013)*Math.abs(wave):playing?(rabbit||dog?.045:.012)*Math.max(0,Math.sin(time*12))*envelope:0;
-  body.position.y=crouch+bob;body.rotation.x=walk?wave*.014:feeding?.018*envelope:playing?Math.sin(time*9)*.025*envelope:0;
+  const bob=walk?(rabbit?.025:large?.017:.013)*Math.abs(wave):playing?(action==='social'?.041:rabbit||dog?.045:.012)*Math.max(0,Math.sin(time*12))*envelope:0;
+  body.position.x=action==='social'&&!walk?Math.sin(time*8)*.026*envelope:0;body.position.y=crouch+bob;body.rotation.x=walk?wave*.014:feeding?.018*envelope:playing?Math.sin(time*9)*.025*envelope:0;
   legs.forEach((l,i)=>{
     let stride=0,lift=0;if(walk){
      let offset=bird?i*.5:rabbit?(l.front?0:.42):large?((l.front?0:.25)+(l.x>0?.5:0)):(l.offset>0?0:.5),p=((w+offset)%1+1)%1,S=large?.29:bird?.15:rabbit?.18:.18;
      if(p<.62)stride=mix(S*.5,-S*.5,p/.62);
      else {let s=(p-.62)/.38;stride=mix(-S*.5,S*.5,s);lift=Math.sin(s*Math.PI)*(large?.095:bird?.065:.060)}
-    }else if(playing&&cat&&l.front&&l.x>0){let p=Math.max(0,Math.sin(time*10));lift=.085*p*envelope;stride=.095*p*envelope}
+    }else if(playing&&(cat||action==='social'||kind==='panda')&&l.front&&l.x>0){let p=Math.max(0,Math.sin(time*10));lift=.085*p*envelope;stride=.095*p*envelope}
     solve(l,body.rotation.x,body.position.y,l.z+stride,lift);
   });
   let pitch=walk?wave*.029:Math.sin(time*1.8)*.027,yaw=walk?0:Math.sin(time*.9)*.055,drop=0;
-  if(feeding){pitch=(large?1.38:bird?1.10:.87)*envelope+Math.sin(time*12)*.06*envelope;drop=(large?(kind==='sheep'?.10:kind==='cow'?.29:kind==='deer'?.32:.37):bird?.19:.14)*envelope;yaw=0}
+  if(feeding){pitch=(kind==='panda'||kind==='capybara'?.77:large?1.38:bird?1.10:.87)*envelope+Math.sin(time*12)*.06*envelope;drop=(large?(kind==='sheep'?.10:kind==='cow'?.29:kind==='deer'?.32:kind==='panda'?.07:kind==='capybara'?.04:.37):bird?.19:.14)*envelope;yaw=0}
   else if(playing){pitch=(-.12+Math.sin(time*9)*.11)*envelope;yaw=Math.sin(time*6)*.23*envelope}
   else if(brush){pitch=Math.sin(time*3)*.13*envelope;yaw=Math.sin(time*2.4)*.23*envelope}
-  head.position.y=head.userData.baseY-drop;head.rotation.x=pitch;head.rotation.y=yaw;head.rotation.z=brush?Math.sin(time*2)*.09*envelope:0;
+  head.position.y=head.userData.baseY-drop;head.rotation.x=pitch;head.rotation.y=yaw;head.rotation.z=brush?Math.sin(time*2)*.09*envelope:action==='social'&&!walk?Math.sin(time*5)*.11*envelope:0;
   if(jaw)jaw.rotation.x=feeding?Math.max(0,Math.sin(time*(bird?18:9)))*.18*envelope:playing&&dog?.07*envelope:0;
   if(tail){tail.rotation.y=Math.sin(time*(playing?10:dog?5:walk?5:2.8))*(dog?.43:large?.21:playing?.42:.19);tail.rotation.x=Math.sin(time*3.4)*.055}
   ears.forEach((j,i)=>{j.rotation.z=j.userData.rest+Math.sin(time*(playing?8:2.5)+i*2)*(.025+.055*envelope);j.rotation.x=feeding&&rabbit?-.20*envelope:Math.sin(time*1.3+i)*.035});
@@ -260,7 +289,12 @@ function kit(THREE){
   if(kind==='move'){const marker=cone(root,0x73b8a0,0,.12,0,.13,.20);marker.rotation.x=Math.PI;extras.marker=marker;}
   if(kind==='feed'){
    extras.food=pivot;extras.pieces=[];
-   if(food==='hay'){
+   if(food==='bamboo'){
+    for(let i=0;i<6;i++){let a=i*1.7,x=Math.sin(a)*.11,z=Math.cos(a)*.12,y=.025+(i%3)*.028;let end=[x+.21*Math.cos(a),y+.025,z+.21*Math.sin(a)];
+     extras.pieces.push(rod(pivot,[0x65894b,0x91ac59,0x5e854d][i%3],[x,y,z],end,.019,.013));
+     for(let j=0;j<3;j++){let l=e(pivot,[0x5f924d,0x8db65e][j%2],end[0]+Math.cos(a+j)*.045,y+.055,end[2]+Math.sin(a+j)*.045,.025,.014,.086);l.rotation.y=a+j;extras.pieces.push(l)}
+    }
+   }else if(food==='hay'){
     e(pivot,0xc7a46c,0,.082,0,.26,.075,.22);
     for(let i=0;i<22;i++){let x=Math.sin(i*4.21)*.21,z=Math.cos(i*7.12)*.18,y=.076+(i%5)*.018;
      extras.pieces.push(rod(pivot,[0xd0ad65,0xe9cb83,0xf4dfa0,0xbaa065][i%4],[x,y,z],[x+.12*Math.sin(i),y+.033,z+.14*Math.cos(i*2)],.009,.004))}
@@ -325,8 +359,8 @@ function kit(THREE){
     // coat. Older callers without a rig still display a moving ground prop.
     const ease=Math.sin(Math.PI*phase),sweep=.16*Math.sin(time*7);
     if(rig){
-     const yaw=rig.root.rotation.y,h=rig.kind==='horse'?1.24:rig.kind==='cow'?1.19:rig.kind==='deer'?1.08:.83,
-      side=rig.kind==='cow'?.28:rig.kind==='sheep'?.26:.19;
+     const yaw=rig.root.rotation.y,h=rig.kind==='horse'?1.24:rig.kind==='cow'?1.19:rig.kind==='deer'?1.08:rig.kind==='capybara'?.66:rig.kind==='panda'?.83:.83,
+      side=rig.kind==='cow'?.28:rig.kind==='sheep'?.26:rig.kind==='panda'?.29:.19;
      const off=new THREE.Vector3(side,.01,sweep-.04).applyAxisAngle(new THREE.Vector3(0,1,0),yaw);
      j.position.x=(rig.root.position.x-p.root.position.x+off.x)*ease;j.position.z=(rig.root.position.z-p.root.position.z+off.z)*ease;
      j.position.y=h*ease;j.rotation.y=yaw;j.rotation.z=(Math.PI*.74+Math.sin(time*6)*.10)*ease;
@@ -336,19 +370,49 @@ function kit(THREE){
  }
  return {make,animate,prop,animateProp};
 }
-function route(from,to,allowed){
- const step=.5,N=25,xy=i=>[(i%N-12)*step,(Math.floor(i/N)-12)*step],
- idx=(x,z)=>(Math.round(z/step)+12)*N+Math.round(x/step)+12,inPlot=(x,z)=>x>=-6&&x<=6&&z>=-6&&z<=6;
- const gx=Math.round(to.x/step)*step,gz=Math.round(to.z/step)*step;
- if(!inPlot(gx,gz)||!allowed(gx,gz))return null;
- const sx=Math.max(-6,Math.min(6,Math.round(from.x/step)*step)),sz=Math.max(-6,Math.min(6,Math.round(from.z/step)*step));
- const start=idx(sx,sz),goal=idx(gx,gz),queue=[start],prior=new Int16Array(N*N);prior.fill(-2);prior[start]=-1;
- for(let i=0;i<queue.length;i++){const at=queue[i];if(at===goal)break;const [x,z]=xy(at);
-  for(const [dx,dz] of [[-.5,0],[.5,0],[0,-.5],[0,.5]]){const nx=x+dx,nz=z+dz;if(!inPlot(nx,nz)||!allowed(nx,nz)||!allowed((x+nx)/2,(z+nz)/2))continue;const n=idx(nx,nz);if(prior[n]!==-2)continue;prior[n]=at;queue.push(n);}
+// A single deterministic flood fill serves both exact routing and forgiving tool targets.
+// Choose a reachable grid point near the click rather than rejecting a decorated tile.
+const STEP=.5,LIMIT=7,N=LIMIT*4+1,xy=i=>[(i%N-LIMIT*2)*STEP,(Math.floor(i/N)-LIMIT*2)*STEP],
+ idx=(x,z)=>(Math.round(z/STEP)+LIMIT*2)*N+Math.round(x/STEP)+LIMIT*2,
+ inside=(x,z)=>Math.abs(x)<=LIMIT&&Math.abs(z)<=LIMIT,grid=v=>Math.round(v/STEP)*STEP;
+function explore(from,allowed){
+ let sx=Math.max(-LIMIT,Math.min(LIMIT,grid(from.x))),sz=Math.max(-LIMIT,Math.min(LIMIT,grid(from.z)));
+ if(!allowed(sx,sz)){
+   let closest=null;for(let i=0;i<N*N;i++){const [x,z]=xy(i),d=Math.hypot(x-from.x,z-from.z);if(d<=.82&&allowed(x,z)&&allowed((from.x+x)/2,(from.z+z)/2)&&(!closest||d<closest.d))closest={x,z,d};}
+   if(!closest)return null;({x:sx,z:sz}=closest);
  }
- if(prior[goal]===-2)return null;
- let path=[];for(let i=goal;i!==start;i=prior[i]){const [x,z]=xy(i);path.push({x,z});}
- path.reverse();if(!path.length)path.push({x:gx,z:gz});return path;
+ const start=idx(sx,sz),queue=[start],prior=new Int16Array(N*N),dist=new Int16Array(N*N);prior.fill(-2);prior[start]=-1;
+ for(let i=0;i<queue.length;i++){const at=queue[i],[x,z]=xy(at);
+  for(const [dx,dz] of [[-.5,0],[.5,0],[0,-.5],[0,.5]]){const nx=x+dx,nz=z+dz;if(!inside(nx,nz))continue;const n=idx(nx,nz);if(prior[n]!==-2||!allowed(nx,nz)||!allowed((x+nx)/2,(z+nz)/2))continue;prior[n]=at;dist[n]=dist[at]+1;queue.push(n);}
+ }
+ function pathTo(goal){let path=[];for(let i=goal;i!==start;i=prior[i]){const [x,z]=xy(i);path.push({x,z})}
+ path.reverse();if(Math.hypot(from.x-sx,from.z-sz)>.035)path.unshift({x:sx,z:sz});if(!path.length)path.push({x:sx,z:sz});return path}
+ return {queue,prior,dist,pathTo};
 }
-root.SunlitPets={SPEC,kit,route};
+function route(from,to,allowed){
+ const gx=grid(to.x),gz=grid(to.z);
+ if(!inside(gx,gz)||!allowed(gx,gz))return null;
+ const n=idx(gx,gz),m=explore(from,allowed);return m&&m.prior[n]!==-2?m.pathTo(n):null;
+}
+function planInteraction(from,target,kind,action,allowed,open=allowed,propAllowed=allowed){
+ const memo=fn=>{const cache=new Map();return (x,z)=>{const k=x+','+z;if(!cache.has(k))cache.set(k,fn(x,z));return cache.get(k)}};
+ const staticCheck=memo(allowed),openCheck=memo(open),propCheck=memo(propAllowed);
+ const m=explore(from,staticCheck);if(!m)return null;
+ const click={x:Math.max(-LIMIT,Math.min(LIMIT,grid(target.x))),z:Math.max(-LIMIT,Math.min(LIMIT,grid(target.z)))},radius=SPEC[kind].radius,ideal=radius+.34;
+ let best=null,any=null;
+ for(const i of m.queue){const [x,z]=xy(i),goal={x,z};if(action==='move'||action==='social'){
+   let d=Math.hypot(x-click.x,z-click.z),score=d*8+m.dist[i]*.026;
+   if(action==='social'){const d0=Math.hypot(x-target.x,z-target.z),gap=target.distance||radius+.54;if(d0<gap-.08||d0>gap+.65)continue;score=Math.abs(d0-gap)*8+m.dist[i]*.026}
+   const item={goal,prop:goal,score,i};if(openCheck(x,z)&&(!best||score<best.score))best=item;if(!any||score<any.score)any=item;continue;
+ }
+ // A pet can approach beside the toy; a small prop doesn't require an animal-sized tile.
+ for(let dx=-2;dx<=2;dx++)for(let dz=-2;dz<=2;dz++){const px=x+dx*STEP,pz=z+dz*STEP,d=Math.hypot(dx*STEP,dz*STEP);
+  if(!inside(px,pz)||d<radius+.09||d>ideal+.31||!propCheck(px,pz))continue;
+  const score=Math.hypot(px-click.x,pz-click.z)*8+Math.abs(d-ideal)*1.5+m.dist[i]*.026;
+  const item={goal,prop:{x:px,z:pz},score,i};if(openCheck(x,z)&&(!best||score<best.score))best=item;if(!any||score<any.score)any=item;
+ }
+ }
+ const found=best||any;if(!found)return null;return {...found,path:m.pathTo(found.i),adjusted:Math.hypot(found.prop.x-target.x,found.prop.z-target.z)>.36};
+}
+root.SunlitPets={SPEC,kit,route,planInteraction};
 })(typeof window==='object'?window:globalThis);

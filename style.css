@@ -268,3 +268,39 @@ dialog{background:#264c57;color:#ffe0a1;border:2px solid #aabda8;border-radius:0
  .pet-film{bottom:29px}.lesson-chip{top:4px;max-width:calc(100% - 168px)}
  .lesson-chip button{padding:4px}.viewport.lesson-welcome .scene-label{display:none}
 }
+
+/* 云上花房 · compact floor tools that stay within the play area */
+#level-tools{position:absolute;bottom:45px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:4px;white-space:nowrap;background:#193e4bed;border:1px solid #94b7ae;color:#e0ece3;padding:4px;border-radius:7px;box-shadow:0 3px 10px #1933333b;z-index:4;font-size:12px}
+#level-tools[hidden],#level-tools button[hidden],.pet-toolbar.targeting .pet-outfit{display:none!important}
+#level-tools button{font:inherit;color:#ffe4ac;background:#34636a;border-radius:4px;border:1px solid #65908e;min-height:30px;padding:4px 9px;cursor:pointer}
+#level-tools button:hover{background:#477878}
+#level-tools button[aria-pressed=true]{background:#f5ca81;color:#174150;border-color:#ffe0a4}
+#level-tools button:disabled{opacity:.45;cursor:default}
+#floor-guide{padding:0 6px}
+#storey-dialog{max-width:min(410px,94vw);padding:0;border-radius:10px;max-height:92dvh;overflow:auto}
+.storey-inner{padding:20px;display:grid;gap:12px;line-height:1.65;font-size:14px}
+.storey-inner h2,.storey-inner p{margin:0}
+.storey-inner small{color:#b8decf;letter-spacing:2px}
+.storey-inner label,.storey-inner p{color:#e1eade}
+.storey-inner input{accent-color:#eeae52}
+.storey-inner>div{display:flex;justify-content:flex-end;gap:10px}
+#storey-summary{background:#173844;color:#ffe3ae;padding:10px}
+.pet-outfit{display:flex;align-items:center;gap:6px;font-size:12px;margin:6px 0}
+.pet-outfit select{flex:1;min-width:0}
+#pet-hunt{padding:4px 9px;color:#234751;background:#ffda92;font-size:12px;white-space:nowrap}
+#hunt-count{color:#ffeac9;font-size:11px}
+@media(max-width:850px),(max-height:580px){
+ #level-tools{bottom:34px;font-size:11px;gap:3px;padding:3px}
+ #level-tools button{padding:3px 6px;min-height:27px}
+ #floor-guide{padding:0 3px}
+ .layer-tools .stats{display:none}
+ .pet-outfit{font-size:10px;gap:4px}
+ #pet-hunt,#hunt-count{font-size:10px}
+ .viewport .context{white-space:nowrap;max-width:94%;overflow:hidden;text-overflow:ellipsis;width:max-content}
+}
+@media(max-height:500px){
+ #level-tools{bottom:27px;font-size:10px}
+ .layer-tools .scene-label{display:none}
+ .storey-inner{padding:10px;gap:6px;font-size:12px}
+}
+@media(max-width:374px){#level-tools button{padding:3px;font-size:10px}#floor-guide{font-size:10px}}

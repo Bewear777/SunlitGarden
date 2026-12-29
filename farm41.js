@@ -12,16 +12,20 @@ function waterAll(world,crops){
   rows.forEach(o=>{o.watered=true});
   return rows.length;
 }
-function harvestAll(world,crops){
-  let rows=ripe(world.objects,crops);
+function harvest(world,crops,selection){
+  const rows=ripe(world.objects,crops).filter(o=>!selection||selection.has(o));
   if(!rows.length)return {plants:0,units:0,byCrop:{}};
-  const removed=new Set(rows),byCrop={};
+  const removed=new Set(),byCrop={};
   world.inventory=world.inventory||{};
-  for(const row of rows){byCrop[row.id]=(byCrop[row.id]||0)+3;world.inventory[row.id]=(Number(world.inventory[row.id])||0)+3;}
+  for(const row of rows){
+    if(global.SunlitAtrium?.isBed(row.id)){row.stage=0;row.watered=false}
+    else removed.add(row);
+    byCrop[row.id]=(byCrop[row.id]||0)+3;world.inventory[row.id]=(Number(world.inventory[row.id])||0)+3;}
   world.objects=world.objects.filter(o=>!removed.has(o));
   world.harvest=(Number(world.harvest)||0)+rows.length*3;
   return {plants:rows.length,units:rows.length*3,byCrop};
 }
-global.SunlitFarmBatch={waterable,ripe,waterAll,harvestAll};
+function harvestAll(world,crops){return harvest(world,crops)}
+global.SunlitFarmBatch={waterable,ripe,waterAll,harvestAll,harvest};
 if(typeof module!=='undefined'&&module.exports)module.exports=global.SunlitFarmBatch;
 })(typeof window==='undefined'?globalThis:window);

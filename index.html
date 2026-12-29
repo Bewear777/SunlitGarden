@@ -1,13 +1,13 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#e6f4ea">
-<title>晴日小筑 · 4.2 爪印花园</title>
-<link rel="stylesheet" href="style.css?v=420">
+<title>晴日小筑 · 4.3 云上花房</title>
+<link rel="stylesheet" href="style.css?v=430">
 </head>
 <body>
 <div id="app">
   <header class="top">
-    <div class="brand"><div class="emblem">⌂</div><div><h1>晴日小筑</h1><p>爪印花园 · 4.2</p></div></div>
+    <div class="brand"><div class="emblem">⌂</div><div><h1>晴日小筑</h1><p>云上花房 · 4.3</p></div></div>
     <div class="location"><label for="biome">我的小天地</label><select id="biome" aria-label="切换地块"><option value="builderLake">我的空地 1</option></select><button id="plot-settings" class="button plot-settings" title="新建空地或切换背景">地块＋</button><button id="quick-background" class="button quick-background" title="只更换当前地块的背景，保留全部建筑和进度">换背景</button></div>
     <div class="day-pill"><span id="sun-icon">☀</span><div><b id="day">第 1 天</b><small><span id="season">春季 1/7</span> · <span id="weather">晴天</span></small></div></div>
     <button id="next-day" class="button gold" title="推进一天，已浇水的作物会生长">下一天 <span>☀</span></button>
@@ -38,6 +38,7 @@
         <div id="pet-compact" class="pet-compact" hidden><div><b id="pet-compact-label">移动</b><span id="pet-compact-prompt"></span></div><select id="pet-social-target" aria-label="选择打闹伙伴" hidden></select><button id="pet-open-tools" class="button" type="button" aria-label="展开宠物工具">工具</button><button id="pet-cancel-tool" class="button subtle" type="button" aria-label="取消宠物操作">取消</button></div>
         <header><b>田园伙伴</b><select id="pet-scene-select" aria-label="场景选择宠物"></select><button class="button pet-focus" id="pet-focus" title="跟随伙伴移动，近距离观察" aria-pressed="false">跟拍</button><button class="button" id="pet-stroke">摸头</button><button class="button pet-roam" id="pet-roam" title="恢复自由散步">自由散步</button></header>
         <div class="quick-adoption"><label for="pet-quick-kind">新增伙伴</label><select id="pet-quick-kind" aria-label="选择新宠物品种"><option value="cat">橘猫</option><option value="dog">柴犬</option><option value="rabbit">白兔</option><option value="chicken">小母鸡</option><option value="sheep">绵羊</option><option value="cow">花奶牛</option><option value="horse">栗色马</option><option value="deer">梅花鹿</option><option value="panda">大熊猫</option><option value="capybara">卡皮巴拉</option></select><button type="button" id="pet-quick-adopt" class="button gold">＋ 领养</button><span id="pet-scene-count" aria-live="polite">1 只</span></div>
+        <div class="pet-outfit"><label for="pet-style">头饰</label><select id="pet-style" aria-label="宠物头饰"></select><button type="button" class="button" id="pet-hunt">寻宝</button><span id="hunt-count"></span></div>
         <div class="pet-tools">
           <button data-pet-action="move" aria-pressed="true"><span class="pet-icon">↗</span>移动</button>
           <button data-pet-action="feed" aria-pressed="false"><span class="pet-icon">🍲</span>喂食</button>
@@ -49,20 +50,35 @@
         </div>
         <p id="pet-scene-name"></p><small id="pet-action-status"></small>
       </section><div class="stats"><div><b id="build-count">0</b><span>装饰与建筑</span></div><div><b id="crop-count">0</b><span>作物</span></div><div><b id="harvest-count">0</b><span>收获</span></div></div>
-      <div id="floor-guide" class="floor-guide" role="status" hidden></div><div class="save-badge"><span id="save-status">准备存档</span></div><div class="context" id="context" role="status">先选基础楼板，再点格子；墙和门窗自动贴近格边。</div>
+      <div id="level-tools" hidden>
+        <span id="floor-guide" role="status"></span>
+        <button id="area-build" type="button" aria-pressed="false" title="依次点矩形的两个对角，保留已有楼板">框铺</button>
+        <button id="add-storey" type="button" title="将本层的结构复制至上一层">加盖一层</button>
+        <button id="slice-level" type="button" aria-pressed="false" title="只显示当前楼层，便于室内装修和照料花槽">仅本层</button>
+      </div><div class="save-badge"><span id="save-status">准备存档</span></div><div class="context" id="context" role="status">先选基础楼板，再点格子；墙和门窗自动贴近格边。</div>
       <div class="load-error" id="load-error" hidden>当前浏览器无法启动 3D。请使用支持 WebGL 的 Safari、Chrome 或 Edge。</div>
     </div>
     <aside class="panel">
       <div class="panel-head"><div><h2 id="catalog-title">店铺</h2><p id="catalog-count">自由建造，不限素材</p></div><input type="search" id="asset-search" placeholder="搜索素材" aria-label="搜索全部素材" autocomplete="off"><button type="button" class="button flower-shop-entry" id="flower-shop" title="使用收获兑换精美摆件">✿ 花店</button><span class="leaf">❧</span></div>
       <div id="catalog" class="catalog" aria-label="素材目录"></div>
       <div class="selected"><div class="selected-top"><b id="selected-name">原木墙</b><span id="selected-desc">选择你想放置的素材</span></div><div id="swatches" class="swatches" aria-label="配色"></div></div>
-      <div class="edit-row"><button id="rotate" class="button">↻ 旋转 <b id="angle">0°</b></button><select id="floor" class="button floor-select" aria-label="施工楼层" title="点选要施工的楼层"><option value="0">1 层</option><option value="1">2 层</option><option value="2">3 层</option></select><button id="edge-snap" class="button" aria-pressed="true" title="自动选择最近的墙边，旋转按钮可锁定方向">自动贴边</button><button id="grid" class="button" aria-pressed="true">▦ 网格</button></div>
+      <div class="edit-row"><button id="rotate" class="button">↻ 旋转 <b id="angle">0°</b></button><select id="floor" class="button floor-select" aria-label="施工楼层" title="点选要施工的楼层"><option value="0">1 层</option><option value="1">2 层</option><option value="2">3 层</option><option value="3">4 层</option><option value="4">5 层</option><option value="5">6 层</option></select><button id="edge-snap" class="button" aria-pressed="true" title="自动选择最近的墙边，旋转按钮可锁定方向">自动贴边</button><button id="grid" class="button" aria-pressed="true">▦ 网格</button></div>
       <div id="modes" class="modes"><button data-mode="build" class="active">建造</button><button data-mode="water">浇水</button><button data-mode="harvest">收获</button><button data-mode="relocate">搬移</button><button data-mode="delete">拆除</button><button data-mode="paint">喷漆</button><button data-mode="art">涂鸦</button><button data-mode="pet">宠物</button><button data-mode="view">观景</button></div>
       <div class="actions"><button id="undo" class="button">↶ 撤销</button><button id="redo" class="button">↷ 重做</button><button id="save" class="button">保存</button><button id="reset" class="button subtle">重建</button></div>
-      <footer>拖动场景旋转 · 滚轮/双指缩放<br>R 旋转素材 · Z 撤销 · 1/2/3 楼层</footer>
+      <footer>拖动旋转 · 双指平移或缩放<br>R 旋转素材 · Z 撤销 · 1–6 楼层</footer>
     </aside>
   </main>
 </div>
+<dialog id="storey-dialog" aria-labelledby="storey-title">
+ <div class="storey-inner">
+  <small>加盖一层</small><h2 id="storey-title">复制本层结构</h2>
+  <p>沿用本层所有楼板的布局和颜色。高石台基会换成普通石板，家具、作物、楼梯和外墙装饰留在原层。</p>
+  <label><input type="checkbox" id="copy-walls" checked> 复制墙体、门窗和墙上涂鸦</label>
+  <label><input type="checkbox" id="move-roof" checked> 将本层屋顶、山墙和屋顶装饰一起上移</label>
+  <p id="storey-summary" role="status"></p>
+  <div><button class="button" id="storey-cancel">取消</button><button class="button gold" id="storey-apply">确认加盖</button></div>
+ </div>
+</dialog>
 <dialog id="flower-shop-dialog" aria-label="花间小铺">
 <div class="flower-shop-inner"><header class="flower-shop-header"><div><span class="shop-eyebrow">园艺市集 · HARVEST MARKET</span><h2>花间小铺</h2><p id="flower-shop-context"></p></div><button type="button" class="button" id="close-flower-shop" aria-label="关闭花店">关闭</button></header>
 <p class="shop-explanation">田里结出的果实，可以换来花香与远方的建筑。每种藏品只需兑换一次，即可在本地块无限摆放、喷漆、搬移与拆除。</p>
@@ -72,7 +88,7 @@
 <dialog id="guide" aria-labelledby="guide-title">
  <div class="handbook">
   <header><div><h2 id="guide-title">新手教程</h2><span id="lesson-progress"></span></div>
-    <progress id="lesson-bar" aria-label="练习进度" value="0" max="13"></progress>
+    <progress id="lesson-bar" aria-label="练习进度" value="0" max="16"></progress>
     <button id="close-guide" class="button" type="button" aria-label="关闭教程">关闭</button></header>
   <div class="lesson-body">
    <nav id="lesson-menu" aria-label="教程目录"></nav>
@@ -101,7 +117,7 @@
   </div>
   <label for="song-volume">音量 <input id="song-volume" type="range" min="0" max="100" step="1" value="48"><output id="song-level" for="song-volume">48%</output></label>
 </div>
-<p>每 7 天进入下个季节，推进时自动变化天气。夏季番茄、玉米、向日葵每次浇水多长一天；雨天自动浇水。</p><h3>收获仓库</h3><p id="harvest-bag">暂无收获</p><div class="life-buttons farm-batch"><button id="farm-water-all" class="button" type="button">全部浇水</button><button id="farm-harvest-all" class="button gold" type="button">收获成熟作物</button></div><p>作物收获可在底部「花店」兑换精美摆件；普通建材仍自由使用。</p></section>
+<p>每 7 天进入下个季节，推进时自动变化天气。夏季番茄、玉米、向日葵每次浇水多长一天；雨天自动浇水。花房里的花槽可放在任意层，玻璃拱顶能让同格花槽加速生长。花朵可在花店「花艺」兑换摆件。</p><h3>收获仓库</h3><p id="harvest-bag">暂无收获</p><div class="life-buttons farm-batch"><button id="farm-water-all" class="button" type="button">全部浇水</button><button id="farm-harvest-all" class="button gold" type="button">收获成熟作物</button></div><p>作物收获可在底部「花店」兑换精美摆件；普通建材仍自由使用。</p></section>
 <section class="life-card"><h3>本地存档</h3><p>新版独立存档：保留 3.5.1 及之后的新地块，不自动继承 3.0–3.5 旧档。每次操作自动保存。关闭页面不会推进天数。同设备、同浏览器、同地址才能自动恢复；跨设备使用 JSON 备份。</p><div class="life-buttons"><button id="export-save" class="button">导出存档</button><button id="import-save" class="button">导入存档</button><input id="import-file" type="file" accept=".json,application/json" hidden></div></section><a class="button mode-link" href="street/">像素街景（独立存档）</a> <a class="button mode-link" href="classic/">经典 3D</a></div></dialog>
 <dialog id="background-dialog"><div class="dialog-inner life-inner"><div class="life-title"><h2>切换当前地块背景</h2><button class="button" id="close-background">关闭</button></div><p>只更换背景，不移动、清空或替换你搭好的建筑、作物和装饰。也可撤销。</p>
 <div class="background-choices">
@@ -137,5 +153,5 @@
 <label class="button upload-art">选择本机图片<input type="file" id="art-upload" accept="image/png,image/jpeg,image/webp,image/gif"></label></div>
 <div class="art-placement"><h3>贴纸位置与大小</h3><label>宽度 <output id="art-w-val"></output><input type="range" id="art-w" min="0.15" max="1.2" step=".05" value=".64"></label><label>高度 <output id="art-h-val"></output><input type="range" id="art-h" min="0.15" max="1.4" step=".05" value=".64"></label><label>左右 <output id="art-x-val"></output><input type="range" id="art-x" min="-.6" max=".6" step=".05" value="0"></label><label>离地 <output id="art-y-val"></output><input type="range" id="art-y" min="0.15" max="1.5" step=".05" value=".86"></label>
 <p>图案随墙旋转，透明部分保留墙面。选择尺寸和位置后应用；再次点击同一墙段继续编辑。</p><p>上传图片仅在浏览器本地读取，压缩后随存档保存，不传服务器。</p></div></div><div class="life-buttons"><button id="art-apply" class="button gold">应用到墙面</button><button id="art-remove" class="button">移除此墙涂鸦</button></div></div></dialog>
-<script src="three.min.js"></script><script src="fine-model.js"></script><script src="materials.js?v=32"></script><script src="builder.js?v=402"></script><script src="decor-pack.js?v=420"></script><script src="templates.js?v=402"></script><script src="environment.js?v=403"></script><script src="music.js?v=31"></script><script src="art-editor.js?v=33"></script><script src="pets.js?v=420"></script><script src="relocate.js?v=35"></script><script src="render4.js?v=402"></script><script src="garden4.js?v=402"></script><script src="pond41.js?v=410"></script><script src="shop41.js?v=410"></script><script src="farm41.js?v=410"></script><script src="tutorial.js?v=420"></script><script src="game.js?v=420"></script>
+<script src="three.min.js"></script><script src="fine-model.js"></script><script src="materials.js?v=32"></script><script src="builder.js?v=430"></script><script src="decor-pack.js?v=430"></script><script src="templates.js?v=430"></script><script src="environment.js?v=403"></script><script src="music.js?v=31"></script><script src="art-editor.js?v=33"></script><script src="pets.js?v=430"></script><script src="relocate.js?v=430"></script><script src="render4.js?v=402"></script><script src="garden4.js?v=402"></script><script src="pond41.js?v=410"></script><script src="shop41.js?v=410"></script><script src="farm41.js?v=430"></script><script src="tutorial.js?v=430"></script><script src="levels.js?v=430"></script><script src="atrium.js?v=430"></script><script src="game.js?v=430"></script>
 </body></html>

@@ -5,8 +5,26 @@ const {SPEC,kit,segment,route,field,planInteraction}=global.SunlitPets,K=kit(T);
 const point=new T.Vector3(),world=new T.Vector3();
 for(const [kind,s] of Object.entries(SPEC)){
  const rig=K.make(kind);
+ for(const pin of ['spring','citrus','blue','bow']){
+  const previous=rig.pin;
+  K.dress(rig,pin);assert.equal(rig.pin.parent,rig.head);
+  if(previous)assert.equal(previous.parent,null);
+  for(const action of ['walk','hunt','feed','social','brush',s.toy])for(let f=0;f<=32;f++){
+   K.animate(rig,f*.071,action,f/32,action==='walk',s.stride*f/32);rig.root.updateMatrixWorld(true);
+   const reach=['hunt','feed'].includes(action)?s.grazing:s.clearance;
+   rig.pin.traverse(m=>{
+    if(!m.isMesh)return;
+    const pos=m.geometry.attributes.position;
+    for(let i=0;i<pos.count;i++){
+     world.fromBufferAttribute(pos,i).applyMatrix4(m.matrixWorld);
+     assert(world.y<=s.height&&world.y>0&&Math.hypot(world.x,world.z)<=reach+.002,kind+' '+pin+' '+action);
+    }
+   })
+  }
+ }
+ K.dress(rig,'');assert(!rig.pin);
  let planted=0,under=Infinity,span=0,stretch=0,stand=0;
- for(const action of ['walk','feed','social','brush',s.toy]){
+ for(const action of ['walk','hunt','feed','social','brush',s.toy]){
   for(let f=0;f<=32;f++){
    const walk=action==='walk',dist=s.stride*f/32,t=f*.071;
    K.animate(rig,t,action,f/32,walk,dist);
@@ -28,7 +46,7 @@ for(const [kind,s] of Object.entries(SPEC)){
      world.fromBufferAttribute(pos,i).applyMatrix4(m.matrixWorld);
      const r=Math.hypot(world.x,world.z);
      under=Math.min(under,world.y);span=Math.max(span,r);stand=Math.max(stand,world.y);
-     assert(r<=(action==='feed'?s.grazing:s.clearance)+.002,kind+' collision envelope at '+action+' '+r);
+     assert(r<=(['hunt','feed'].includes(action)?s.grazing:s.clearance)+.002,kind+' collision envelope at '+action+' '+r);
     }
    })
   }

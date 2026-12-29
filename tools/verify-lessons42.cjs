@@ -17,8 +17,8 @@ const data=new Map(),commands=[];
 global.localStorage={getItem:k=>data.get(k),setItem:(k,v)=>data.set(k,v)};
 const $=doc.getElementById,click=id=>$(id).onclick();
 const book=create({doc,activate:l=>commands.push(l.id),thumb:id=>'fixture/'+id});
-assert.equal(lessons.length,13);
-assert.equal(new Set(lessons.map(l=>l.id)).size,13);
+assert.equal(lessons.length,16);
+assert.equal(new Set(lessons.map(l=>l.id)).size,16);
 assert(!$('lesson-invite').hidden);
 click('lesson-start');assert($('guide').open);
 for(const [i,l] of lessons.entries()){
@@ -33,6 +33,6 @@ for(const [i,l] of lessons.entries()){
  click('lesson-pin-open');assert.equal(book.active(),undefined);
 }
 assert.equal(data.size,1,'tutorial progress separate from world save');
-assert.equal($('lesson-bar').value,13);click('close-guide');assert(!$('guide').open);
+assert.equal($('lesson-bar').value,16);click('close-guide');assert(!$('guide').open);
 click('help');click('lesson-try');click('lesson-pin-close');assert($('lesson-pin').hidden);
-console.log('PASS 13 lessons, matching controls, opt-in practice and independent completion state');
+console.log('PASS 16 lessons, matching controls, opt-in practice and independent completion state');

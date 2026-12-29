@@ -23,7 +23,9 @@ function plan(objects,uid,x,z,items,options={}){
   if(edges.has(k)){
    if(rest.some(v=>slot(v)===k&&edgeSame(v,o)&&(k!=='facade'||v.id===o.id)))return {error:'目标边已有组件，不会覆盖原物品'};
   }else if(list.some(v=>slot(v)===k))return {error:'目标已有同类组件，不会覆盖原物品'};
-  if(k==='crop'&&![...list,...moved].some(v=>slot(v)==='soil'&&same(v,o)))return {error:'作物需要搬到空的菜地上'};
+  if(root.SunlitAtrium?.isBed(o.id)){
+    if(list.some(v=>['soil','decor'].includes(slot(v))))return {error:'花槽自带土，请搬到空格或楼板上'};
+  }else if(k==='crop'&&![...list,...moved].some(v=>slot(v)==='soil'&&same(v,o)))return {error:'作物需要搬到空的菜地上'};
   if(k==='floor'&&list.some(v=>slot(v)==='soil')||k==='soil'&&list.some(v=>['floor','decor','crop'].includes(slot(v)))||k==='decor'&&list.some(v=>slot(v)==='crop'))return {error:'目标地块与现有地板、耕地或装饰冲突'};
   if(k==='micro'&&rest.some(v=>v.l===o.l&&slot(v)==='micro'&&Math.hypot(v.x-o.x,v.z-o.z)<.36))return {error:'小物距离太近'};
   if(rest.some(v=>v.l===o.l&&['house','store'].includes(slot(v))&&Math.abs(v.x-o.x)<=(slot(v)==='store'?2:1)&&Math.abs(v.z-o.z)<=1))return {error:'目标位置已有旧版建筑'};

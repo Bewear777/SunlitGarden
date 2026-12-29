@@ -173,6 +173,13 @@ function kit(THREE){
       stripe=clamp((rings-.36)*2.2,0,1)*(key==='catTail'?1:clamp((back+.78)*1.2,0,.85));
       if(key==='catFace')stripe*=clamp((v-.28)*4,0,1);
      }
+     if(key==='dogFace'){
+      // Shiba cream cheek mask and eyebrow spots, mirrored about the muzzle.
+      const edge=Math.abs(u-.5);
+      const eyebrow=Math.hypot((edge-.334)/.057,(v-.53)/.053);
+      if(eyebrow<1)sh+=48*(1-eyebrow**3);
+      if(v>.43&&edge<.20+.18*(v-.43))sh+=26;
+     }
      if(key==='cow'||key==='cowFace'){
       const spots=key==='cow'?[[.13,.22,.15,.22],[.78,.64,.13,.24],[.27,.77,.13,.13],[.96,.12,.10,.15],[.58,.49,.16,.15]]:[[.12,.62,.19,.34],[.86,.62,.12,.26]];
       for(const [X,Y,R,H] of spots){const dx=Math.min(Math.abs(u-X),1-Math.abs(u-X))/R,dy=(v-Y)/H;spot=Math.max(spot,clamp((1-Math.sqrt(dx*dx+dy*dy)+Math.sin(x*.13+y*.09)*.12+Math.sin(y*.18-x*.11)*.11)*9,0,1))}
@@ -302,6 +309,15 @@ function kit(THREE){
     e(H,cream,a*(dog?.073:.052),-.014,.18,dog?.084:.061,dog?.07:.049,dog?.079:.045);
     if(cat)for(let i=0;i<3;i++)rod(H,0xf9ebcf,[a*.088,-.018-i*.016,.206],[a*(.207+i*.009),-.01-i*.04,.235-i*.02],.0035,.0017)
    }
+   if(cat||dog){
+    for(const s of side){
+     const brow=e(H,dog?cream:dark,s*(dog?.097:.086),.162,.112,dog?.034:.029,.011,.011);
+     brow.rotation.z=s*.30;brow.rotation.y=s*.51;
+     if(cat){
+      for(let i=0;i<3;i++)e(H,0xa77954,s*(.063+i*.012),-.011-(i%2)*.014,.221-i*.003,.0045);
+     }
+    }
+   }
    const muzzle=dog?.253:.217;e(H,dog?glossy:rabbit?0xc58d8d:0xb67869,0,.018,muzzle,dog?.034:.023,.022,.019);
    rig.jaw=joint(H,0,-.031,.13);e(rig.jaw,cream,0,-.012,.048,dog?.071:.047,.041,.068);
    tube(H,0x855743,[[0,-.008,muzzle+.015],[0,-.029,muzzle+.01],[.037,-.043,muzzle-.008]],.004,.003,7);
@@ -422,7 +438,8 @@ function kit(THREE){
   const envelope=walk?0:Math.sin(clamp(phase,0,1)*Math.PI);
   const strideLength=SPEC[kind].stride,duty=bird?.60:rabbit?.54:large?.65:.59;
   const w=(travel==null?time*SPEC[kind].speed:travel)/strideLength,wave=Math.sin(w*TAU);
-  const feeding=(action==='feed'||action==='scratch')&&!walk,playing=(action==='ball'||action==='wand'||action==='social')&&!walk,brush=action==='brush'&&!walk;
+  const digging=action==='hunt'&&!walk;
+  const feeding=(action==='feed'||action==='scratch'||digging)&&!walk,playing=(action==='ball'||action==='wand'||action==='social')&&!walk,brush=action==='brush'&&!walk;
   const crouch=feeding?(large?-.055:bird?-.023:rabbit?-.027:-.042)*envelope:playing?-.016*envelope:0;
   const bob=walk?(rabbit?.020*(.5+.5*wave):(large?.009:.006)*Math.sin(2*w*TAU)):
     playing?.014*Math.sin(time*10)*envelope:.0035*Math.sin(time*2.7);
@@ -440,6 +457,9 @@ function kit(THREE){
       stride=S*(t*t*(3-2*t)-.5);
       lift=Math.sin(t*Math.PI)**2*(large?.083:bird?.058:rabbit?.052:.055)
      }
+    }else if(digging&&(l.front||bird)){
+     const u=Math.max(0,Math.sin(15*time)*Math.sign(l.x))*envelope;
+     lift=(bird?.035:large?.071:.047)*u;stride=.084*u
     }else if(playing&&(cat||action==='social'||kind==='panda')&&l.front&&l.x>0){
      const p=Math.max(0,Math.sin(time*10))*envelope;lift=(rabbit?.05:.081)*p;stride=.078*p
     }
@@ -450,6 +470,7 @@ function kit(THREE){
   if(feeding){pitch=(kind==='panda'||kind==='capybara'?.87:large?1.41:bird?1.10:.87)*envelope+Math.sin(time*12)*.06*envelope;drop=(large?(kind==='sheep'?.021:kind==='cow'?.258:kind==='deer'?.225:kind==='panda'?.198:kind==='capybara'?.096:.254):bird?.19:rabbit?.094:.115)*envelope;yaw=0}
   else if(playing){pitch=(-.12+Math.sin(time*9)*.11)*envelope;yaw=Math.sin(time*6)*.23*envelope}
   else if(brush){pitch=Math.sin(time*3)*.13*envelope;yaw=Math.sin(time*2.4)*.23*envelope}
+  if(digging){pitch*=.65+.09*Math.sin(time*15);drop*=.59;yaw=.081*Math.sin(time*7)*envelope}
   // Roll the neck forward around its base as the muzzle descends.
   head.position.z=head.userData.baseZ+(feeding?envelope*(bird?.059:large?.069:.056):0);
   head.position.y=head.userData.baseY-drop;head.rotation.x=pitch;head.rotation.y=yaw;head.rotation.z=brush?Math.sin(time*2)*.09*envelope:action==='social'&&!walk?Math.sin(time*5)*.11*envelope:0;
@@ -464,7 +485,54 @@ function kit(THREE){
   if(tail){tail.rotation.y=Math.sin(time*(playing?10:dog?5:walk?5:2.8))*(dog?.43:large?.21:playing?.42:.19);tail.rotation.x=Math.sin(time*3.4)*.055}
   ears.forEach((j,i)=>{j.rotation.z=j.userData.rest+Math.sin(time*(playing?8:2.5)+i*2)*(.025+.055*envelope);j.rotation.x=feeding&&rabbit?-.20*envelope:Math.sin(time*1.3+i)*.035});
   // A short deterministic blink every few seconds; no timers or allocations per frame.
-  const blink=(time+kind.length*.37)%4.4,open=(1-(brush?.74*envelope:0))*(1-.91*Math.max(0,1-Math.abs(blink-2.7)/.115));eyes.forEach(j=>{j.scale.y=open})
+  const blink=(time+kind.length*.37+(rig.offset||0))%4.4,open=(1-(brush?.74*envelope:0))*(1-.91*Math.max(0,1-Math.abs(blink-2.7)/.115));eyes.forEach(j=>{j.scale.y=open})
+ }
+  // Local attachment points follow each skull throughout feeding and play.
+ const pins={
+  cat:[.114,.178,.082,.94],dog:[.126,.179,.087,1],rabbit:[.109,.18,.073,.93],
+  chicken:[.082,.174,.091,.76],sheep:[.133,.264,.262,1.04],cow:[.154,.325,.297,1.14],
+  horse:[.094,.62,.334,1.04],deer:[.086,.51,.339,.94],
+  panda:[.159,.184,.06,1.24],capybara:[.137,.17,.103,1.08]
+ };
+ function dress(rig,id){
+  if(rig.pin)rig.head.remove(rig.pin);
+  rig.pin=null;
+  if(!['bow','spring','citrus','blue'].includes(id))return;
+  const [x,y,z,s]=pins[rig.kind],pin=rig.pin=joint(rig.head,x,y,z);
+  pin.scale.setScalar(s);pin.rotation.order='YXZ';pin.rotation.y=.48;pin.rotation.x=-.39;pin.rotation.z=-.28;
+  const cream=0xffe7a0,leaf=0x6aa35e;
+  const soft=cache('clip',()=>new THREE.SphereGeometry(1,8,5));
+  const puff=(c,x,y,z,a,b=a,d=a)=>mk(pin,soft,c,x,y,z,a,b,d);
+  rod(pin,0xbd8644,[0,0,-.056],[0,0,.014],.013);
+  if(id==='bow'){
+   for(const k of [-1,1]){
+    const band=puff(0xe95966,k*.045,.008,0,.047,.046,.024);band.rotation.z=k*.32;
+    puff(0xa93451,k*.042,.005,.016,.029,.012,.008).rotation.z=k*.27;
+    b(pin,0xc33c51,k*.029,-.043,-.003,.033,.084,.015).rotation.z=k*.41;
+   }
+   puff(cream,0,0,.014,.026,.029,.02)
+  }else if(id==='spring'){
+   for(let i=0;i<7;i++){
+    const a=i*TAU/7;
+    puff(i%2?0xffeddd:0xffc6bf,Math.cos(a)*.041,Math.sin(a)*.041,.005,.034,.022,.014).rotation.z=a
+   }
+   puff(0xeea127,0,0,.021,.029,.029,.016);
+   puff(leaf,-.059,.046,-.01,.042,.019,.011).rotation.z=-.58
+  }else if(id==='citrus'){
+   puff(0xf59127,0,.015,.016,.068,.059,.061);
+   puff(0xffc359,-.02,.027,.072,.015,.01,.007);
+   rod(pin,leaf,[0,.063,.012],[.01,.089,.011],.008);
+   puff(leaf,.04,.086,.012,.038,.014,.016).rotation.z=.39
+  }else{
+   for(const k of [-1,1]){
+    puff(0x2f5975,k*.041,.027,.009,.054,.039,.014).rotation.z=k*.65;
+    puff(0x66d7ec,k*.041,.027,.016,.044,.03,.013).rotation.z=k*.65;
+    puff(0x628ed5,k*.038,-.024,.011,.036,.026,.014).rotation.z=-k*.55;
+    puff(cream,k*.069,.049,.025,.01)
+   }
+   puff(0x264961,0,0,.025,.012,.046,.014)
+  }
+  pin.traverse(m=>{m.userData.petId=rig.root.userData.petId})
  }
  function prop(kind,food='pet'){
   const root=new THREE.Group(),pivot=joint(root,0,0,0),extras={};
@@ -498,6 +566,21 @@ function kit(THREE){
      extras.pieces.push(item)
     }
    }
+  }
+  if(kind==='hunt'){
+   extras.mound=joint(pivot,0,0,0);
+   for(let i=0;i<6;i++){
+    const a=i*2.4;
+    e(extras.mound,i%2?0x9b6548:0xb78055,Math.sin(a)*.105,.036,Math.cos(a)*.116,.101,.061,.083)
+   }
+   extras.parcel=joint(root,0,0,0);
+   b(extras.parcel,0x519682,0,.096,0,.223,.167,.195);
+   b(extras.parcel,0xffefbe,0,.099,0,.042,.176,.204);
+   b(extras.parcel,0xf6ba60,0,.180,0,.239,.034,.207);
+   for(const s of [-1,1])e(extras.parcel,0xe55559,s*.048,.214,0,.049,.027,.03).rotation.z=s*.38;
+   extras.parcel.visible=false;
+   extras.spark=joint(root,0,.25,0);
+   for(let j=0;j<4;j++)b(extras.spark,j%2?0xffcb4c:0xfff2c0,0,0,0,.034,.212,.034).rotation.z=j*Math.PI/4
   }
   if(kind==='wand'){
    rod(root,0x9f735f,[-.32,.07,-.04],[.23,.63,-.06],.026,.017);
@@ -533,6 +616,14 @@ function kit(THREE){
  }
  function animateProp(p,time,progress,walk,rig){
   const {kind,extras}=p,interact=!walk,phase=clamp(progress,0,1);
+  if(kind==='hunt'){
+   extras.spark.rotation.y=time*3;extras.spark.position.y=.32+.041*Math.sin(time*4);
+   extras.spark.visible=walk||phase<.39;
+   const progress=clamp((phase-.46)*2.65,0,1);
+   extras.parcel.visible=progress>0;extras.parcel.scale.setScalar(progress);
+   extras.parcel.position.y=.38*progress+.096*Math.sin(progress*Math.PI);
+   extras.parcel.rotation.y=progress*TAU;extras.mound.scale.y=1-.76*progress
+  }
   if(kind==='wand'){extras.thread.rotation.z=Math.sin(time*7)*.46;extras.thread.rotation.x=Math.cos(time*4.5)*.37;}
   if(kind==='ball'){extras.ball.position.x=Math.sin(time*6)*.13;extras.ball.position.y=.13+Math.abs(Math.sin(time*8))*.055;extras.ball.rotation.z=time*4;}
   if(kind==='move')extras.marker.position.y=.15+Math.sin(time*5)*.045;
@@ -558,7 +649,7 @@ function kit(THREE){
    }
   }
  }
- return {make,animate,prop,animateProp};
+ return {make,animate,prop,animateProp,dress};
 }
 // A single deterministic flood fill serves both exact routing and forgiving tool targets.
 // Choose a reachable grid point near the click rather than rejecting a decorated tile.
@@ -589,7 +680,7 @@ function planInteraction(from,target,kind,action,allowed,open=allowed,propAllowe
  const staticCheck=memo(allowed),openCheck=memo(open),propCheck=memo(propAllowed);
  const m=explore(from,staticCheck);
  if(!m&&(action==='move'||action==='social'))return null;
- const click={x:Math.max(-LIMIT,Math.min(LIMIT,grid(target.x))),z:Math.max(-LIMIT,Math.min(LIMIT,grid(target.z)))},radius=SPEC[kind].radius,ideal=action==='feed'?SPEC[kind].dish:radius+.34;
+ const click={x:Math.max(-LIMIT,Math.min(LIMIT,grid(target.x))),z:Math.max(-LIMIT,Math.min(LIMIT,grid(target.z)))},radius=SPEC[kind].radius,ideal=action==='feed'?SPEC[kind].dish:action==='hunt'?SPEC[kind].dish+.13:radius+.34;
  let best=null;
  // The animal can be safely standing between grid points. Test this exact
  // stance too so a nearby animal cannot strand it on a blocked rounding cell.
@@ -606,7 +697,7 @@ function planInteraction(from,target,kind,action,allowed,open=allowed,propAllowe
  if(!openCheck(x,z))continue;
  for(let dx=-2;dx<=2;dx++)for(let dz=-2;dz<=2;dz++){
   if(!dx&&!dz)continue;
-  const len=Math.hypot(dx,dz),d=action==='feed'?ideal:len*STEP,px=x+dx/len*d,pz=z+dz/len*d;
+  const len=Math.hypot(dx,dz),d=action==='feed'||action==='hunt'?ideal:len*STEP,px=x+dx/len*d,pz=z+dz/len*d;
   if(!inside(px,pz)||d<radius+.09||d>ideal+.31)continue;
   const score=Math.hypot(px-click.x,pz-click.z)*8+Math.abs(d-ideal)*1.5+cost;
   if(best&&score>=best.score||!propCheck(px,pz)||!propCheck((x+px)*.5,(z+pz)*.5))continue;
@@ -615,5 +706,16 @@ function planInteraction(from,target,kind,action,allowed,open=allowed,propAllowe
  }
  const found=best;if(!found)return null;return {...found,path:found.i<0?[]:m.pathTo(found.i),adjusted:Math.hypot(found.prop.x-target.x,found.prop.z-target.z)>.36};
 }
-root.SunlitPets={SPEC,kit,route,planInteraction,field,segment};
+// String-pull a bounded number of waypoints. Keep every shortcut inside
+// the same swept footprint, including furniture corners and other pets.
+function smoothPath(start,path,allowed){
+ let from=start,write=0;
+ for(let i=0;i<path.length;){
+  let end=Math.min(i+10,path.length-1);
+  while(end>i&&!segment(from,path[end],allowed))end--;
+  from=path[end];path[write++]=from;i=end+1;
+ }
+ path.length=write;return path
+}
+root.SunlitPets={SPEC,kit,route,planInteraction,field,segment,smoothPath};
 })(typeof window==='object'?window:globalThis);

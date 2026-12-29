@@ -61,6 +61,45 @@ window.SunlitTemplates=function(key,legacy=false){
    for(let x=x0;x<x0+w;x++){put(x===x0?'bGableL':'bGableR',x,z0+d-1,top);put(x===x0?'bGableR':'bGableL',x,z0,top,2)}
   }else for(let x=x0;x<x0+w;x++)for(let z=z0;z<z0+d;z++)put(roof==='metal'?'dMetalRoof':'dRoofTerrace',x,z,top);
  }
+ if(key==='showcaseAtrium'){
+  // Former lakeside seed library. Recessed greenhouse, veranda, and two
+  // offset towers. This entry is a list of regular editable components.
+  const jade=0x396862,mint=0x81afa0,porcelain=0xffe8c7;
+  structure(-3,2,-3,3,3,'ochre',(l,i)=>l===0?(i?'bArchDoor':'dArchWindow'):l===1?'dFrenchDoor':'aWindow','blue');
+  structure(2,2,-3,3,1,'wood',(l,i)=>i?'bWoodWindow':'dGreenDoor','red');
+  for(let x=-1;x<=1;x++){
+   for(let z=-3;z<=-1;z++){
+    put('bFoundation',x,z);put('aTile',x,z,1);put('aVault',x,z,1,0,jade);
+    if(x===1)put('aWindow',1,z,1,1,mint);
+   }
+   put('bPlaster',x,-3,0,2,porcelain);put('aWindow',x,-3,1,2,mint);
+   put(x?'aWindow':'aDoor',x,-1,0,0,jade);
+   put('aWindow',x,-1,1,0,jade);put('aFan',x,-1,1,0,jade);put('aFan',x,-3,1,2,jade);
+   put('bCornice',x,-1,0);
+   put('aTile',x,0,1);put('aRail',x,0,1);put('aTile',x,0);
+   if(x)put('aArcade',x,0);
+   put('aLamp',x,-1,0);
+  }
+  put('aRail',-1,0,1,3);put('aRail',1,0,1,1);
+  for(const [x,id,n] of [[-1,'aPoppy',2],[0,'aDaisy',2],[1,'aIris',3]]){
+   put(id,x,0,1);pos[pos.length-1].stage=n;
+   put(id,x,-2,1);pos[pos.length-1].stage=n-1;
+  }
+  put('dTallChimney',-3,-3,2);put('dDormer',-2,-2,2);
+  put('dStoneBalcony',-3,-1,1);put('bFlowerbox',-2,-1,1);
+  put('bFlowerbox',-3,-1,2);put('bFlowerbox',-2,-1,2);
+  put('bIvy',-3,-1);put('bLantern',-2,-1);put('dCafeSign',2,-1);put('dPlainAwning',3,-1);
+  put('dWisteria',3,-1);put('bChimney',3,-3);put('dPots',3,0);
+  ground('dGravel',-4,4,1,1);put('dMarble',-2,0);put('dMarble',2,0);
+  ground('dDeck',-1,1,2,3);
+  put('dBistro',1,2);put('dChair',1,3);put('dCup',1.5,2);
+  put('dFountain',-3,1);put('dBirch',-5,-2);put('dCypress',-4,-3);
+  put('dPots',-3,0);put('dOrange',-5,2);put('dTulips',-4,2);put('dLavender',-3,2);put('dDaisy',-2,2);
+  put('dWillow',5,0);put('dLilyPond',4,2);put('dReeds',5,2);put('dDaisy',3,2);
+  put('dPawGarden',2,2,0,1);put('dBird',.5,3);put('dBirch',4,-4);put('dPlanter',-4,-1);
+  put('dPawBed',2,0);put('dBasket',-1.5,1.5);put('dWatering',-1.5,2);
+  return finish()
+ }
  if(key==='showcaseOrchard'){
   // A storybook flower tea-room: asymmetric rooflines, a rose-covered
   // pergola, small orchard and waterside reading garden. All independent.
